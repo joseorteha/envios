@@ -175,3 +175,26 @@ npm install
 npm run dev     # http://localhost:3000, usa el backend en http://localhost:8000
 ```
 
+## 🗂️ Estructura del repositorio
+
+```text
+envios/
+├── backend/              API en Django REST Framework (ver backend/README.md)
+│   ├── apps/
+│   │   ├── usuarios/     cuentas, roles, aprobación y JWT
+│   │   ├── catalogos/    tarifa y zona de servicio
+│   │   ├── pedidos/      pedidos, estados, pagos, ubicación y reportes
+│   │   └── notificaciones/
+│   ├── config/           ajustes y rutas de Django
+│   └── tests/            pruebas con pytest
+├── frontend/             aplicación en Next.js (ver frontend/README.md)
+├── docs/
+│   ├── diagramas/        casos de uso, actividades y clases (PlantUML)
+│   ├── diseno/           brief de identidad y guía de UX
+│   ├── propuesta FRONT/  propuesta visual y recursos de marca
+│   ├── pruebas/          evidencia de las pruebas
+│   └── capturas/         imágenes de este README
+├── .github/              CI y plantillas de issues y PR
+└── docker-compose.yml
+```
+
