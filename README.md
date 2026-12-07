@@ -31,3 +31,26 @@ se paga **en efectivo al recibir**, con una tarifa fija que define el administra
   <img src="docs/capturas/ruta-animada.gif" alt="Ilustración animada: el repartidor avanza por las calles de A a B" width="360" />
 </div>
 
+## 🛠️ Tecnologías
+
+<div align="center">
+
+<a href="https://skillicons.dev">
+  <img src="https://skillicons.dev/icons?i=nextjs,react,ts,tailwind,py,django,postgres,docker,githubactions&perline=9" alt="Next.js, React, TypeScript, Tailwind, Python, Django, PostgreSQL, Docker y GitHub Actions" />
+</a>
+
+</div>
+
+| Capa | Tecnología | Para qué se usa |
+|---|---|---|
+| **Frontend** | Next.js 16 · React 19 · TypeScript | Aplicación web por rol (App Router), instalable como PWA |
+| **Estilos** | Tailwind CSS 4 · Bricolage Grotesque | Identidad visual de Toma y Va (papel, tinta, iris y coral) |
+| **Mapas** | Leaflet · React Leaflet · OpenStreetMap | Selección de puntos, zona de servicio y seguimiento en vivo |
+| **Rutas** | OSRM (routing.openstreetmap.de) | Trazo del recorrido siguiendo las calles |
+| **Animación** | Motion · anime.js | Transiciones, ilustraciones y elementos que aparecen al hacer scroll |
+| **Backend** | Django 5.2 · Django REST Framework | API REST, reglas de negocio y panel de Django |
+| **Autenticación** | Simple JWT | Tokens de acceso y refresco con rotación y lista negra |
+| **Documentación API** | drf-spectacular | Swagger en `/api/docs/` |
+| **Base de datos** | PostgreSQL 17 | Pedidos, usuarios, pagos, bitácora y notificaciones |
+| **Infraestructura** | Docker Compose · GitHub Actions | Levantar todo con un comando y CI en cada PR |
+
