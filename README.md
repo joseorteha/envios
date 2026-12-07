@@ -9,12 +9,12 @@
 </a>
 
 [![CI](https://github.com/joseorteha/envios/actions/workflows/ci.yml/badge.svg)](https://github.com/joseorteha/envios/actions/workflows/ci.yml)
-![Next.js](https://img.shields.io/badge/Next.js-16-211735?style=for-the-badge&logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React-19-36278B?style=for-the-badge&logo=react&logoColor=white)
-![Django](https://img.shields.io/badge/Django-5.2-21603d?style=for-the-badge&logo=django&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-164d82?style=for-the-badge&logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-36278B?style=for-the-badge&logo=docker&logoColor=white)
-![PWA](https://img.shields.io/badge/PWA-instalable-FF795D?style=for-the-badge&logo=pwa&logoColor=white)
+![Next.js](https://badgen.net/static/Next.js/16/211735)
+![React](https://badgen.net/static/React/19/36278B)
+![Django](https://badgen.net/static/Django/5.2/21603d)
+![PostgreSQL](https://badgen.net/static/PostgreSQL/17/164d82)
+![Docker](https://badgen.net/static/Docker/Compose/36278B?icon=docker)
+![PWA](https://badgen.net/static/PWA/instalable/FF795D)
 
 </div>
 
