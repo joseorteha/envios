@@ -1,0 +1,35 @@
+@startuml cu2_usuarios
+!include _estilo.iuml
+left to right direction
+actor Cliente as C
+actor Repartidor as R
+actor "Usuario" as U
+actor Administrador as A
+C -|> U
+R -|> U
+
+rectangle "Gestión de usuarios y acceso (RF-01, RF-02, RF-03, RF-11)" {
+  usecase "Registrarse" as REG
+  usecase "Iniciar sesión" as LOG
+  usecase "Cerrar sesión" as OUT
+  usecase "Actualizar datos\ndel perfil" as PER
+  usecase "Recuperar contraseña" as REC
+  usecase "Recibir enlace\npor correo" as MAIL
+  usecase "Validar rol y\nestado de la cuenta" as VAL
+  usecase "Aprobar repartidor" as APR
+  usecase "Desactivar o\nreactivar cuenta" as DES
+  usecase "Registrar en bitácora" as BIT
+}
+
+U --> REG
+U --> LOG
+U --> OUT
+U --> PER
+U --> REC
+LOG ..> VAL : <<include>>
+REC ..> MAIL : <<include>>
+APR <-- A
+DES <-- A
+APR ..> BIT : <<include>>
+DES ..> BIT : <<include>>
+@enduml

@@ -1,0 +1,36 @@
+' Estilo común de los diagramas (colores de la hoja membretada del documento)
+!pragma layout smetana
+skinparam dpi 200
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #555555
+skinparam actorBorderColor #9F2241
+skinparam actorBackgroundColor #FFFFFF
+skinparam actorFontStyle bold
+skinparam usecaseBorderColor #9F2241
+skinparam usecaseBackgroundColor #FBF1F4
+skinparam rectangleBorderColor #9F2241
+skinparam rectangleFontColor #9F2241
+skinparam rectangleFontStyle bold
+skinparam packageBorderColor #9F2241
+skinparam classBorderColor #9F2241
+skinparam classBackgroundColor #FFFFFF
+skinparam classHeaderBackgroundColor #FBF1F4
+skinparam classAttributeFontSize 11
+skinparam stereotypeCBackgroundColor #F2D6DE
+skinparam noteBorderColor #B0B0B0
+skinparam noteBackgroundColor #FFFBE6
+skinparam noteFontSize 10
+skinparam activityBorderColor #9F2241
+skinparam activityBackgroundColor #FBF1F4
+skinparam activityDiamondBorderColor #9F2241
+skinparam activityDiamondBackgroundColor #FFFFFF
+skinparam partitionBorderColor #9F2241
+skinparam swimlaneBorderColor #9F2241
+skinparam swimlaneTitleFontColor #9F2241
+skinparam swimlaneTitleFontStyle bold
+hide circle
