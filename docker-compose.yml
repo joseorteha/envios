@@ -1,0 +1,71 @@
+# Plataforma completa: base de datos, backend (Django) y frontend (Next.js).
+#
+#   cp .env.example .env      # y define ADMIN_EMAIL / ADMIN_PASSWORD
+#   docker compose up -d --build
+#
+#   Frontend:  http://localhost:3000
+#   API:       http://localhost:8000/api/docs/   (Swagger)
+#   Admin:     http://localhost:8000/django-admin/
+#
+# Solo la base de datos (para correr Django y Next.js fuera de Docker):
+#   docker compose up -d db
+services:
+  db:
+    image: postgres:17
+    container_name: envios-db
+    environment:
+      POSTGRES_DB: envios
+      POSTGRES_USER: envios
+      POSTGRES_PASSWORD: envios_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - envios_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U envios -d envios"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: envios-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DEBUG: "False"
+      SECRET_KEY: ${SECRET_KEY:-solo-para-desarrollo-cambia-esta-clave}
+      ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      DATABASE_URL: postgres://envios:envios_dev@db:5432/envios
+      FRONTEND_URL: http://localhost:3000
+      CSRF_TRUSTED_ORIGINS: http://localhost:8000
+      TARIFA_INICIAL: ${TARIFA_INICIAL:-0}
+      ZONA_CENTRO_LAT: ${ZONA_CENTRO_LAT:-18.666723}
+      ZONA_CENTRO_LNG: ${ZONA_CENTRO_LNG:--96.998210}
+      ZONA_RADIO_M: ${ZONA_RADIO_M:-2000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/configuracion/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    container_name: envios-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+
+volumes:
+  envios_pgdata:
