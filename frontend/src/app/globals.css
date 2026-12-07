@@ -1,0 +1,519 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/*
+  Toma y Va con la estructura de una app de viajes (mapa de fondo, hoja blanca abajo,
+  acción principal en tinta). Colores y letra de la identidad en docs/propuesta FRONT.
+  Todo color, radio y fuente de la app sale de aquí.
+*/
+@theme {
+  /* Identidad Toma y Va (docs/propuesta FRONT): papel crudo, tinta, iris y coral. */
+  --color-fondo: #fbf7f1;
+  --color-superficie: #ffffff;
+  --color-blanco: #ffffff;
+  --color-crema: #f6efe5;
+  --color-crema-2: #efe5d8;
+  --color-borde: #e8ded1;
+  --color-borde-2: #d6c8b7;
+  --color-papel: #fbf3e5;
+
+  --color-tinta: #211735;
+  --color-tinta-2: #3a2e52;
+  --color-gris: #5f5470;
+  --color-gris-2: #8b8197;
+
+  --color-iris: #36278b;
+  --color-iris-2: #2a1e70;
+  --color-iris-suave: #ece9f8;
+  --color-coral: #ff795d;
+  --color-coral-suave: #ffe6df;
+  --color-coral-tinta: #9f2d1d;
+
+  --color-ambar: #9a5b00;
+  --color-ambar-suave: #fff0c4;
+  --color-alto: #b3261e;
+  --color-alto-suave: #fdecef;
+  --color-exito: #21603d;
+  --color-exito-suave: #e4f5eb;
+
+  --font-sans: var(--font-bricolage), system-ui, sans-serif;
+
+  --radius-control: 12px;
+  --radius-tarjeta: 20px;
+  --radius-hoja: 24px;
+
+  --shadow-hoja: 0 -8px 30px rgb(33 23 53 / 0.1);
+  --shadow-flota: 0 6px 20px rgb(33 23 53 / 0.14);
+
+  --ease-salida: cubic-bezier(0.2, 0, 0, 1);
+  --animate-latido: latido 1.8s var(--ease-salida) infinite;
+}
+
+@keyframes latido {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    color-scheme: light;
+    color: var(--color-tinta);
+    background: var(--color-fondo);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  h2,
+  h3 {
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-iris);
+    outline-offset: 3px;
+  }
+  label {
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+  ::selection {
+    background: var(--color-iris-suave);
+    color: var(--color-tinta);
+  }
+  /* 16 px en campos: evita el zoom automático de iOS. */
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    width: 100%;
+    min-height: 52px;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radius-control);
+    background: var(--color-crema);
+    color: var(--color-tinta);
+    padding: 12px 14px;
+    font-size: 1rem;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"]):hover,
+  select:hover,
+  textarea:hover {
+    border-color: var(--color-borde-2);
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--color-tinta);
+    background: var(--color-superficie);
+    box-shadow: 0 0 0 3px var(--color-iris-suave);
+  }
+  textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+  input[aria-invalid="true"],
+  select[aria-invalid="true"],
+  textarea[aria-invalid="true"] {
+    border-color: var(--color-alto);
+  }
+  ::placeholder {
+    color: var(--color-gris-2);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--color-iris);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition-property: background-color, color, border-color, scale;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  .btn:not(:disabled):active {
+    scale: 0.96;
+  }
+  .btn:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+  /* Como Uber: la acción principal es sólida en tinta; el coral queda para lo que es de la marca. */
+  .btn-primario {
+    color: var(--color-blanco);
+    background: var(--color-tinta);
+  }
+  .btn-secundario {
+    color: var(--color-tinta);
+    background: var(--color-crema);
+  }
+  .btn-peligro {
+    color: var(--color-blanco);
+    background: var(--color-alto);
+  }
+  .btn-quieto {
+    color: var(--color-tinta);
+    background: transparent;
+  }
+  .btn-marca {
+    color: var(--color-tinta);
+    background: var(--color-coral);
+  }
+  .btn-grande {
+    min-height: 56px;
+    font-size: 1.0625rem;
+    border-radius: 16px;
+  }
+  .btn-compacto {
+    min-height: 40px;
+    padding: 6px 14px;
+    border-radius: 12px;
+    font-size: 0.9375rem;
+  }
+  .btn-redondo {
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 999px;
+  }
+  @media (hover: hover) {
+    .btn-primario:not(:disabled):hover {
+      background: var(--color-tinta-2);
+    }
+    .btn-secundario:not(:disabled):hover {
+      background: var(--color-crema-2);
+    }
+    .btn-quieto:not(:disabled):hover {
+      background: var(--color-crema);
+    }
+    .btn-peligro:not(:disabled):hover {
+      background: #96201a;
+    }
+    .btn-marca:not(:disabled):hover {
+      background: #ff8d75;
+    }
+  }
+
+  /* Tarjeta blanca sobre el papel. Dentro de ella no se anidan tarjetas: se separa con líneas. */
+  .hoja {
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radius-tarjeta);
+  }
+
+  .enlace {
+    font-weight: 700;
+    color: var(--color-iris);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* Títulos grandes de Bricolage, apretados como en la propuesta de identidad. */
+  .rotulo {
+    font-weight: 800;
+    font-variation-settings: "opsz" 72;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+
+  .aviso {
+    border-radius: 16px;
+    padding: 12px 14px;
+    background: var(--color-crema);
+    color: var(--color-tinta);
+  }
+  .aviso-error {
+    background: var(--color-alto-suave);
+    color: var(--color-alto);
+  }
+  .aviso-exito {
+    background: var(--color-exito-suave);
+    color: var(--color-exito);
+  }
+  .aviso-espera {
+    background: var(--color-ambar-suave);
+    color: #6b3f00;
+  }
+
+  /* Tablas: en celular cada fila se vuelve un bloque con la etiqueta de su columna. */
+  .tabla {
+    width: 100%;
+    text-align: left;
+    border-collapse: collapse;
+  }
+  .tabla th {
+    padding: 12px 16px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-gris);
+    border-bottom: 1px solid var(--color-borde);
+  }
+  .tabla td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-borde);
+    vertical-align: middle;
+  }
+  .tabla tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  @media (hover: hover) {
+    .tabla tbody tr:hover td {
+      background: var(--color-fondo);
+    }
+  }
+  @media (width < 48rem) {
+    .tabla thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .tabla,
+    .tabla tbody,
+    .tabla tr,
+    .tabla td {
+      display: block;
+    }
+    .tabla tr {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--color-borde);
+    }
+    .tabla tbody tr:last-child {
+      border-bottom: 0;
+    }
+    .tabla td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 4px 0;
+      border: 0;
+      text-align: right;
+    }
+    .tabla td[data-etiqueta]::before {
+      content: attr(data-etiqueta);
+      color: var(--color-gris);
+      font-size: 0.875rem;
+      text-align: left;
+      flex-shrink: 0;
+    }
+    .tabla td.tabla-principal {
+      justify-content: flex-start;
+      text-align: left;
+      font-size: 1.0625rem;
+      padding-bottom: 6px;
+    }
+    .tabla td.tabla-acciones {
+      justify-content: flex-start;
+      padding-top: 10px;
+    }
+  }
+
+  /* Diálogo: hoja que sube desde abajo en celular; centrado en pantallas anchas. */
+  .dialogo {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: var(--radius-hoja) var(--radius-hoja) 0 0;
+    background: var(--color-superficie);
+    color: var(--color-tinta);
+    padding: 0;
+    border: 0;
+  }
+  .dialogo[open] {
+    animation: subir 300ms var(--ease-salida);
+  }
+  .dialogo::backdrop {
+    background: rgb(33 23 53 / 0.5);
+  }
+  @media (width >= 40rem) {
+    .dialogo {
+      margin: auto;
+      width: min(32rem, calc(100vw - 2rem));
+      border-radius: var(--radius-tarjeta);
+    }
+  }
+}
+
+/* Mapas: teselas claras y sin color (como Uber) para que resalten la ruta, los puntos y el repartidor. */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-crema);
+}
+.leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.12) contrast(0.92) brightness(1.06);
+}
+/* La hoja tapa 28 px del mapa en celular: los controles de abajo suben para no quedar debajo. */
+@media (width < 64rem) {
+  .mapa-con-hoja .leaflet-bottom {
+    bottom: var(--tapado, 28px);
+    transition: bottom 300ms var(--ease-salida);
+  }
+}
+.leaflet-control-attribution {
+  font-size: 10px;
+  background: rgb(255 255 255 / 0.8) !important;
+  color: var(--color-gris);
+  border-radius: 8px 0 0 0;
+}
+.leaflet-control-attribution a {
+  color: var(--color-tinta);
+}
+.leaflet-bar {
+  border: 0 !important;
+  box-shadow: var(--shadow-flota) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+.leaflet-bar a {
+  width: 40px !important;
+  height: 40px !important;
+  line-height: 40px !important;
+  background: var(--color-superficie) !important;
+  color: var(--color-tinta) !important;
+  border-bottom-color: var(--color-borde) !important;
+}
+.leaflet-tooltip {
+  background: var(--color-tinta);
+  color: var(--color-blanco);
+  border: 0;
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow: var(--shadow-flota);
+}
+.leaflet-tooltip-top::before {
+  border-top-color: var(--color-tinta);
+}
+.pin-mapa {
+  background: none;
+  border: none;
+}
+.pin-repartidor {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+.pin-repartidor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--color-iris);
+  animation: var(--animate-latido);
+}
+.pin-repartidor::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--color-tinta);
+  border: 4px solid var(--color-blanco);
+  box-shadow: 0 2px 8px rgb(33 23 53 / 0.35);
+}
+
+/* Radar: tres ondas iris que salen del punto A, una tras otra. */
+.radar {
+  position: relative;
+  display: block;
+  width: 220px;
+  height: 220px;
+}
+.radar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-iris);
+  background: radial-gradient(circle, rgb(54 39 139 / 0.22), rgb(54 39 139 / 0) 70%);
+  transform: scale(0.1);
+  opacity: 0;
+  animation: radar 2.7s var(--ease-salida) infinite;
+}
+.radar i:nth-child(2) {
+  animation-delay: 0.9s;
+}
+.radar i:nth-child(3) {
+  animation-delay: 1.8s;
+}
+@keyframes radar {
+  0% {
+    transform: scale(0.1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
