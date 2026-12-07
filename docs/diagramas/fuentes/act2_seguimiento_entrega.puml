@@ -1,0 +1,37 @@
+@startuml act2_seguimiento_entrega
+!include _estilo.iuml
+skinparam defaultFontSize 11
+
+|Cliente|
+start
+:Pedido en estado "aceptado";
+if (¿Desea cancelar antes\nde la recolección?) then (sí)
+  :Cancelar indicando el motivo;
+  |Sistema|
+  :Estado "cancelado" y\nnotificar al repartidor;
+  stop
+else (no)
+endif
+|Repartidor|
+:Ir por el paquete;
+|Sistema|
+:Estado "en recolección"\ny notificar al cliente;
+|Repartidor|
+:Recoger el paquete y llevarlo\nal destino;
+|Sistema|
+:Estado "en camino"\ny notificar al cliente;
+|Repartidor|
+:Entregar el paquete y\ncobrar en efectivo;
+:Confirmar entrega indicando\nsi recibió el pago;
+|Sistema|
+:Estado "entregado"\ncon fecha y hora;
+if (¿Pago recibido?) then (sí)
+  :Pago "realizado";
+else (no)
+  :Pago "pendiente" para\nconfirmarlo después;
+endif
+:Notificar al cliente;
+|Cliente|
+:Consultar el historial\ndel pedido;
+stop
+@enduml
