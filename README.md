@@ -215,3 +215,10 @@ La evidencia de la última ejecución de pruebas está en [`docs/pruebas/`](docs
 |---|---|---|
 | [General](docs/diagramas/png/cu1_general.png) · [Usuarios](docs/diagramas/png/cu2_usuarios.png) · [Cliente](docs/diagramas/png/cu3_cliente.png) · [Repartidor](docs/diagramas/png/cu4_repartidor.png) · [Administrador](docs/diagramas/png/cu5_administrador.png) | [Registro y asignación](docs/diagramas/png/act1_registro_asignacion.png) · [Seguimiento y entrega](docs/diagramas/png/act2_seguimiento_entrega.png) · [Registro de repartidor](docs/diagramas/png/act3_registro_repartidor.png) | [Diagrama de clases](docs/diagramas/png/clases.png) |
 
+## 🌿 Flujo de trabajo en Git
+
+- `main`: versión estable.
+- `develop`: integración; cada cambio entra aquí por pull request.
+- Ramas por tema: `feat/…`, `fix/…`, `docs/…`, `test/…`, `chore/…`, `ci/…`.
+- Mensajes de commit con [Conventional Commits](https://www.conventionalcommits.org/es/).
+
