@@ -198,3 +198,20 @@ envios/
 └── docker-compose.yml
 ```
 
+## ✅ Pruebas y calidad
+
+| Qué | Cómo |
+|---|---|
+| Pruebas del backend | `python -m pytest` (usuarios, pedidos y concurrencia al aceptar) |
+| Tipos del frontend | `npx tsc --noEmit` |
+| Estilo del frontend | `npm run lint` |
+| Integración continua | GitHub Actions corre todo lo anterior y el build en cada push y PR |
+
+La evidencia de la última ejecución de pruebas está en [`docs/pruebas/`](docs/pruebas/).
+
+## 📐 Diagramas
+
+| Casos de uso | Actividades | Clases |
+|---|---|---|
+| [General](docs/diagramas/png/cu1_general.png) · [Usuarios](docs/diagramas/png/cu2_usuarios.png) · [Cliente](docs/diagramas/png/cu3_cliente.png) · [Repartidor](docs/diagramas/png/cu4_repartidor.png) · [Administrador](docs/diagramas/png/cu5_administrador.png) | [Registro y asignación](docs/diagramas/png/act1_registro_asignacion.png) · [Seguimiento y entrega](docs/diagramas/png/act2_seguimiento_entrega.png) · [Registro de repartidor](docs/diagramas/png/act3_registro_repartidor.png) | [Diagrama de clases](docs/diagramas/png/clases.png) |
+
