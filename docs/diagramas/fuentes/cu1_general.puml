@@ -1,0 +1,40 @@
+@startuml cu1_general
+!include _estilo.iuml
+left to right direction
+actor Cliente as C
+actor Repartidor as R
+actor Administrador as A
+
+rectangle "Plataforma de envíos y recolección — cabecera municipal de Zongolica" {
+  usecase "Gestionar cuenta\n(registro, sesión, perfil)" as U1
+  usecase "Registrar solicitud\nde envío o recolección" as U2
+  usecase "Consultar estado\ne historial de pedidos" as U3
+  usecase "Cancelar solicitud" as U4
+  usecase "Consultar solicitudes\ndisponibles" as U5
+  usecase "Aceptar solicitud" as U6
+  usecase "Actualizar estado\ndel pedido" as U7
+  usecase "Confirmar entrega\ny pago en efectivo" as U8
+  usecase "Consultar notificaciones" as U9
+  usecase "Gestionar usuarios\ny repartidores" as U10
+  usecase "Configurar colonias\ny tarifa" as U11
+  usecase "Supervisar pedidos y pagos" as U12
+  usecase "Generar reportes" as U13
+}
+
+C --> U1
+C --> U2
+C --> U3
+C --> U4
+C --> U9
+R --> U1
+R --> U5
+R --> U6
+R --> U7
+R --> U8
+R --> U9
+U10 <-- A
+U11 <-- A
+U12 <-- A
+U13 <-- A
+U4 <-- A
+@enduml
