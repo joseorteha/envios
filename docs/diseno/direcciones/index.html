@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tres direcciones de diseño · pedido en camino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Big+Shoulders+Display:wght@700;900&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&family=Work+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  body{background:#ECEAE4;color:#1a1a1a;font:15px/1.5 "Work Sans",system-ui,sans-serif;padding:40px 24px 80px}
+  .lienzo{max-width:1240px;margin:0 auto}
+  .cabeza{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+  .cabeza h1{font:700 28px/1.15 "Archivo",sans-serif;letter-spacing:-.02em;max-width:640px}
+  .cabeza p{color:#555;max-width:420px}
+  .fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:32px;align-items:start}
+  .opcion h2{font:700 20px/1.2 "Archivo",sans-serif;margin:16px 0 4px}
+  .opcion > p{color:#4a4a4a;font-size:14px}
+  .tono{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .tono span{width:26px;height:26px;border-radius:50%;border:1px solid #0002}
+  .tel{width:360px;max-width:100%;height:740px;border-radius:44px;overflow:hidden;position:relative;margin:0 auto;box-shadow:0 30px 60px -20px #0005,0 0 0 10px #161616,0 0 0 11px #3a3a3a}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+  /* ============ A · CALLE (mapa primero, utilitario) ============ */
+  .a{background:#E9EBE4;font-family:"Archivo",sans-serif;color:#0E0F0C}
+  .a .mapa{position:absolute;inset:0 0 300px 0}
+  .a .barra{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+  .a .chip{background:#0E0F0C;color:#fff;border-radius:999px;padding:9px 14px;font-weight:700;font-size:13px;display:flex;gap:8px;align-items:center}
+  .a .chip i{width:8px;height:8px;border-radius:50%;background:#C6F432;box-shadow:0 0 0 0 #C6F43299;animation:latido 1.6s infinite}
+  .a .redondo{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:900;box-shadow:0 2px 8px #0002}
+  .a .hoja{position:absolute;left:0;right:0;bottom:0;height:330px;background:#0E0F0C;color:#F4F5EF;border-radius:28px 28px 0 0;padding:14px 22px 22px}
+  .a .asa{width:40px;height:4px;border-radius:4px;background:#ffffff33;margin:0 auto 18px}
+  .a .estado{font:900 40px/0.95 "Archivo",sans-serif;letter-spacing:-.03em}
+  .a .estado em{font-style:normal;color:#C6F432}
+  .a .sub{color:#A9AD9F;margin-top:8px;font-size:14px}
+  .a .ruta{margin-top:18px;display:grid;grid-template-columns:14px 1fr;gap:4px 12px;font-size:14px}
+  .a .ruta b{display:block;font-weight:700;color:#fff}
+  .a .pt{width:14px;height:14px;border-radius:50%;border:3px solid #C6F432;margin-top:3px}
+  .a .pt.fin{background:#C6F432}
+  .a .linea{width:2px;height:22px;background:repeating-linear-gradient(#C6F432 0 4px,transparent 4px 8px);margin-left:6px}
+  .a .pie{position:absolute;left:22px;right:22px;bottom:22px;display:flex;gap:10px}
+  .a .btn{flex:1;height:54px;border-radius:16px;border:0;font:700 15px "Archivo",sans-serif}
+  .a .btn.si{background:#C6F432;color:#0E0F0C}
+  .a .btn.no{background:#24261F;color:#fff;flex:0 0 54px}
+  .a .folio{position:absolute;right:22px;top:12px;font:500 12px "JetBrains Mono",monospace;color:#A9AD9F}
+  @keyframes latido{0%{box-shadow:0 0 0 0 #C6F43299}70%{box-shadow:0 0 0 10px #C6F43200}100%{box-shadow:0 0 0 0 #C6F43200}}
+
+  /* ============ B · RÓTULO (letrero pintado a mano, juguetón) ============ */
+  .b{background:#FFF6E3;font-family:"Work Sans",sans-serif;color:#1B1B1B}
+  .b .top{background:#D62B1F;color:#FFF6E3;padding:44px 20px 18px;position:relative}
+  .b .top small{font:700 13px "Work Sans";opacity:.9}
+  .b .top h3{font:900 64px/0.86 "Big Shoulders Display",sans-serif;letter-spacing:.005em;margin-top:6px}
+  .b .top .boleto{position:absolute;right:16px;top:44px;background:#FFC83D;color:#1B1B1B;border:2px solid #1B1B1B;border-radius:6px;padding:4px 8px;font:500 12px "JetBrains Mono",monospace;transform:rotate(4deg)}
+  .b .onda{height:16px;background:radial-gradient(circle at 10px 0,#D62B1F 10px,transparent 10.5px) 0 0/20px 16px repeat-x}
+  .b .cuerpo{padding:14px 18px}
+  .b .tarjeta{border:2px solid #1B1B1B;border-radius:14px;background:#fff;box-shadow:5px 5px 0 #1B1B1B;padding:14px;margin-bottom:16px}
+  .b .mini{height:150px;border-radius:8px;border:2px solid #1B1B1B;background:#F3E9CF;position:relative;overflow:hidden}
+  .b .paso{display:flex;gap:10px;align-items:center;margin-top:12px}
+  .b .num{width:30px;height:30px;border-radius:50%;border:2px solid #1B1B1B;display:grid;place-items:center;font:900 16px "Big Shoulders Display";flex:none}
+  .b .num.ok{background:#0F7B4F;color:#fff}
+  .b .num.ya{background:#FFC83D;animation:brinco 1.2s ease-in-out infinite}
+  .b .paso p{font-weight:700;font-size:15px}
+  .b .paso span{display:block;font-weight:400;font-size:13px;color:#5a5a5a}
+  .b .cobro{display:flex;justify-content:space-between;align-items:center;border:2px dashed #1B1B1B;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+  .b .cobro b{font:900 34px "Big Shoulders Display"}
+  .b .btn{width:100%;height:56px;border:2px solid #1B1B1B;border-radius:14px;background:#0F7B4F;color:#fff;font:700 16px "Work Sans";box-shadow:4px 4px 0 #1B1B1B}
+  @keyframes brinco{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+  /* ============ C · SIERRA (sereno, regional) ============ */
+  .c{background:#F2F1EA;font-family:"Instrument Sans",sans-serif;color:#17251C}
+  .c .cielo{height:250px;background:#DCE5DA;position:relative;overflow:hidden}
+  .c .cielo h3{position:absolute;left:22px;top:52px;font:500 34px/1.05 "Fraunces",serif;letter-spacing:-.02em;max-width:250px}
+  .c .cielo small{position:absolute;left:22px;top:30px;font-size:13px;color:#3E5546}
+  .c .hoja{position:relative;margin-top:-34px;background:#F2F1EA;border-radius:30px 30px 0 0;padding:22px}
+  .c .prog{height:6px;border-radius:6px;background:#D8DDD3;overflow:hidden;margin:4px 0 18px}
+  .c .prog i{display:block;height:100%;width:72%;background:#1F5136;border-radius:6px;animation:llena 2.4s cubic-bezier(.2,0,0,1) both}
+  .c .fila2{display:flex;justify-content:space-between;font-size:13px;color:#4C6152}
+  .c .persona{display:flex;gap:12px;align-items:center;background:#fff;border-radius:20px;padding:12px;margin-top:6px}
+  .c .ava{width:44px;height:44px;border-radius:50%;background:#C97B4A;color:#fff;display:grid;place-items:center;font:700 16px "Fraunces"}
+  .c .persona b{display:block}
+  .c .persona span{font-size:13px;color:#4C6152}
+  .c .llamar{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#E7ECE3;display:grid;place-items:center;font-size:18px}
+  .c .lugares{margin-top:14px;background:#fff;border-radius:20px;padding:14px 16px;font-size:14px}
+  .c .lugares div{display:flex;gap:10px;padding:6px 0}
+  .c .lugares i{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+  .c .lugares b{display:block}
+  .c .monto{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px}
+  .c .monto b{font:700 28px "Fraunces",serif}
+  .c .btn{margin-top:14px;width:100%;height:54px;border-radius:999px;border:0;background:#1F5136;color:#F2F1EA;font:600 15px "Instrument Sans"}
+  @keyframes llena{from{width:8%}}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <div class="cabeza">
+    <h1>Misma pantalla, tres caracteres distintos: “mi pedido va en camino”</h1>
+    <p>Datos del pedido de prueba (ZON-2600001). Ninguna usa los colores, la tipografía ni el recibo de la propuesta anterior.</p>
+  </div>
+
+  <div class="fila">
+    <!-- A -->
+    <section class="opcion">
+      <div class="tel a">
+        <svg class="mapa" viewBox="0 0 360 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="360" height="440" fill="#E9EBE4"/>
+          <g stroke="#fff" stroke-linecap="round" fill="none">
+            <path d="M-20 120 C80 140 160 90 380 130" stroke-width="16"/>
+            <path d="M60 -20 C90 120 70 260 120 460" stroke-width="12"/>
+            <path d="M-20 300 C120 280 230 330 380 290" stroke-width="12"/>
+            <path d="M250 -20 C230 140 280 260 240 460" stroke-width="10"/>
+            <path d="M150 60 L170 400" stroke-width="7"/>
+          </g>
+          <rect x="190" y="160" width="60" height="44" rx="6" fill="#DDE3D2"/>
+          <rect x="80" y="330" width="70" height="40" rx="6" fill="#DDE3D2"/>
+          <path id="rutaA" d="M118 104 C150 150 175 170 168 230 C162 290 200 320 230 352" fill="none" stroke="#0E0F0C" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="118" cy="104" r="9" fill="#fff" stroke="#0E0F0C" stroke-width="4"/>
+          <circle cx="230" cy="352" r="11" fill="#C6F432" stroke="#0E0F0C" stroke-width="4"/>
+          <g>
+            <circle r="16" fill="#C6F43255"><animate attributeName="r" values="10;20;10" dur="1.6s" repeatCount="indefinite"/></circle>
+            <circle r="9" fill="#0E0F0C" stroke="#C6F432" stroke-width="3"/>
+            <animateMotion dur="9s" repeatCount="indefinite" keyPoints="0.2;0.85;0.2" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#rutaA"/></animateMotion>
+          </g>
+        </svg>
+        <div class="barra"><span class="redondo">←</span><span class="chip"><i></i>En vivo · hace 6 s</span><span class="redondo">☰</span></div>
+        <div class="hoja">
+          <div class="asa"></div>
+          <span class="folio">ZON-2600001</span>
+          <p class="estado">Va <em>en camino</em><br>a tu entrega</p>
+          <p class="sub">Repartidor de Prueba lleva tu sobre.</p>
+          <div class="ruta">
+            <span class="pt"></span><span><b>San Francisco</b>Av. Miguel Hidalgo y Costilla</span>
+            <span class="linea"></span><span></span>
+            <span class="pt fin"></span><span><b>Barrio de Guadalupe</b>Calle A La Quinta</span>
+          </div>
+          <div class="pie"><button class="btn si">Llamar al repartidor</button><button class="btn no" aria-label="Más">⋯</button></div>
+        </div>
+      </div>
+      <h2>A · Calle — el mapa es la app</h2>
+      <p>Como una app de movilidad: el mapa ocupa la pantalla y una hoja oscura sube desde abajo. Tipografía pesada y un solo color de señal (lima) para lo que está vivo. Tono utilitario y nocturno.</p>
+      <div class="tono"><span style="background:#0E0F0C"></span><span style="background:#C6F432"></span><span style="background:#E9EBE4"></span><span style="background:#A9AD9F"></span></div>
+    </section>
+
+    <!-- B -->
+    <section class="opcion">
+      <div class="tel b">
+        <div class="top">
+          <small>Tu envío</small>
+          <h3>¡VA EN<br>CAMINO!</h3>
+          <span class="boleto">N.º ZON-2600001</span>
+        </div>
+        <div class="onda"></div>
+        <div class="cuerpo">
+          <div class="tarjeta">
+            <div class="mini">
+              <svg viewBox="0 0 300 150" width="100%" height="100%" aria-hidden="true">
+                <path id="rutaB" d="M30 115 C80 30 160 140 270 40" fill="none" stroke="#1B1B1B" stroke-width="3" stroke-dasharray="8 7"/>
+                <circle cx="30" cy="115" r="10" fill="#FFC83D" stroke="#1B1B1B" stroke-width="2.5"/>
+                <circle cx="270" cy="40" r="10" fill="#D62B1F" stroke="#1B1B1B" stroke-width="2.5"/>
+                <g><rect x="-13" y="-10" width="26" height="20" rx="4" fill="#0F7B4F" stroke="#1B1B1B" stroke-width="2.5"/>
+                  <animateMotion dur="6s" repeatCount="indefinite" rotate="0"><mpath href="#rutaB"/></animateMotion></g>
+              </svg>
+            </div>
+            <div class="paso"><span class="num ok">1</span><p>Lo recogió en San Francisco<span>03:54 p. m.</span></p></div>
+            <div class="paso"><span class="num ya">2</span><p>Va rumbo a Barrio de Guadalupe<span>Ubicación en vivo</span></p></div>
+            <div class="paso"><span class="num">3</span><p>Entrega y pago<span>Por ocurrir</span></p></div>
+          </div>
+          <div class="cobro"><span>Pagas al recibir</span><b>$35</b></div>
+          <button class="btn">Llamar a Repartidor de Prueba</button>
+        </div>
+      </div>
+      <h2>B · Rótulo — letrero pintado del mercado</h2>
+      <p>Toma la rotulación popular mexicana: letras condensadas enormes, rojo, amarillo y verde planos, bordes gruesos y sombras duras. Se siente local y con humor. Tono juguetón.</p>
+      <div class="tono"><span style="background:#D62B1F"></span><span style="background:#FFC83D"></span><span style="background:#0F7B4F"></span><span style="background:#FFF6E3"></span><span style="background:#1B1B1B"></span></div>
+    </section>
+
+    <!-- C -->
+    <section class="opcion">
+      <div class="tel c">
+        <div class="cielo">
+          <svg viewBox="0 0 360 250" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 170 C60 120 110 150 160 110 C210 70 260 130 360 90 L360 250 L0 250Z" fill="#B9CBB6"/>
+            <path d="M0 200 C80 160 140 200 210 160 C270 128 320 170 360 150 L360 250 L0 250Z" fill="#7E9C83"/>
+            <path d="M0 230 C90 205 170 228 250 200 C300 185 330 200 360 192 L360 250 L0 250Z" fill="#3F6A4E"/>
+          </svg>
+          <small>ZON-2600001</small>
+          <h3>Tu sobre ya baja hacia Guadalupe</h3>
+        </div>
+        <div class="hoja">
+          <div class="fila2"><span>Recogido 03:54 p. m.</span><span>En camino</span></div>
+          <div class="prog"><i></i></div>
+          <div class="persona"><span class="ava">R</span><div><b>Repartidor de Prueba</b><span>Ubicación en vivo · hace 6 s</span></div><span class="llamar" aria-label="Llamar">✆</span></div>
+          <div class="lugares">
+            <div><i style="background:#3F6A4E"></i><span><b>San Francisco</b>Av. Miguel Hidalgo y Costilla</span></div>
+            <div><i style="background:#C97B4A"></i><span><b>Barrio de Guadalupe</b>Calle A La Quinta</span></div>
+          </div>
+          <div class="monto"><span>Pagas en efectivo al recibir</span><b>$35.00</b></div>
+          <button class="btn">Ver en el mapa</button>
+        </div>
+      </div>
+      <h2>C · Sierra — la montaña de Zongolica</h2>
+      <p>Verdes de la sierra y barro, títulos en serifa editorial, superficies redondas y calma. La cabecera dibuja los cerros en capas. Tono sereno y cálido.</p>
+      <div class="tono"><span style="background:#1F5136"></span><span style="background:#7E9C83"></span><span style="background:#C97B4A"></span><span style="background:#F2F1EA"></span><span style="background:#17251C"></span></div>
+    </section>
+  </div>
+</div>
+</body>
+</html>
