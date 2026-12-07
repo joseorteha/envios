@@ -1,0 +1,144 @@
+@startuml clases
+!include _estilo.iuml
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 60
+
+class Usuario {
+  - id: Entero
+  - email: Texto {único}
+  - nombre_completo: Texto
+  - telefono: Texto
+  - password: Texto (cifrado)
+  - rol: Rol
+  - estado_cuenta: EstadoCuenta
+  - date_joined: FechaHora
+  --
+  + es_cliente(): Booleano
+  + es_repartidor(): Booleano
+  + es_administrador(): Booleano
+  + cuenta_activa(): Booleano
+}
+
+class Pedido {
+  - id: Entero
+  - /folio: Texto
+  - tipo: TipoPedido
+  - direccion_origen: Texto
+  - referencias_origen: Texto
+  - direccion_destino: Texto
+  - referencias_destino: Texto
+  - descripcion_paquete: Texto
+  - estado: EstadoPedido
+  - costo: Decimal
+  - creado_en: FechaHora
+  - aceptado_en: FechaHora
+  - entregado_en: FechaHora
+  - cancelado_en: FechaHora
+  - motivo_cancelacion: Texto
+  --
+  + crear(cliente, datos): Pedido
+  + aceptar(repartidor)
+  + ocultar(repartidor)
+  + avanzar_estado(repartidor, nota)
+  + entregar(repartidor, pago_recibido)
+  + confirmar_pago(repartidor)
+  + soltar(repartidor, motivo)
+  + cancelar(usuario, motivo)
+}
+
+class Colonia {
+  - id: Entero
+  - nombre: Texto {único}
+  - activa: Booleano
+}
+
+class ConfiguracionServicio {
+  - tarifa_servicio: Decimal
+  - actualizado_en: FechaHora
+  --
+  + obtener(): ConfiguracionServicio
+}
+
+class HistorialEstado {
+  - estado_anterior: EstadoPedido
+  - estado_nuevo: EstadoPedido
+  - nota: Texto
+  - creado_en: FechaHora
+}
+
+class Pago {
+  - monto: Decimal
+  - metodo: Texto = "efectivo"
+  - estado: EstadoPago
+  - confirmado_en: FechaHora
+}
+
+class PedidoOculto {
+  - creado_en: FechaHora
+}
+
+class Notificacion {
+  - mensaje: Texto
+  - leida: Booleano
+  - creada_en: FechaHora
+}
+
+class Bitacora {
+  - accion: Texto
+  - descripcion: Texto
+  - creado_en: FechaHora
+}
+
+enum Rol <<enumeración>> {
+  CLIENTE
+  REPARTIDOR
+  ADMINISTRADOR
+}
+
+enum EstadoCuenta <<enumeración>> {
+  PENDIENTE
+  ACTIVA
+  DESACTIVADA
+}
+
+enum EstadoPedido <<enumeración>> {
+  PENDIENTE
+  ACEPTADO
+  EN_RECOLECCION
+  EN_CAMINO
+  ENTREGADO
+  CANCELADO
+}
+
+enum TipoPedido <<enumeración>> {
+  ENVIO
+  RECOLECCION
+}
+
+enum EstadoPago <<enumeración>> {
+  PENDIENTE
+  REALIZADO
+}
+
+Usuario "1  cliente" -- "0..*" Pedido : solicita >
+Usuario "0..1  repartidor" -- "0..*" Pedido : atiende >
+Pedido "0..*" --> "1  origen" Colonia
+Pedido "0..*" --> "1  destino" Colonia
+Pedido "1" *-- "1..*" HistorialEstado : registra >
+Pedido "1" *-- "1" Pago : tiene >
+Pedido ..> ConfiguracionServicio : toma la tarifa
+Pedido "1" -- "0..*" PedidoOculto
+Usuario "1  repartidor" -- "0..*" PedidoOculto : oculta >
+Usuario "1" *-- "0..*" Notificacion : recibe >
+Notificacion "0..*" --> "0..1" Pedido
+Usuario "0..1" -- "0..*" Bitacora : realiza >
+
+' Enumeraciones apiladas a la derecha (los tipos ya aparecen en los atributos)
+Rol -[hidden]down- EstadoCuenta
+EstadoCuenta -[hidden]down- TipoPedido
+TipoPedido -[hidden]down- EstadoPedido
+EstadoPedido -[hidden]down- EstadoPago
+Bitacora -[hidden]right- Rol
+@enduml
