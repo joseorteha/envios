@@ -93,3 +93,29 @@ se paga **en efectivo al recibir**, con una tarifa fija que define el administra
 </tr>
 </table>
 
+## 📱 Capturas
+
+<div align="center">
+
+<img src="docs/capturas/landing-escritorio.png" alt="Página de inicio en escritorio" width="860" />
+
+<br/><br/>
+
+<img src="docs/capturas/recorrido-movil.gif" alt="Recorrido por las pantallas en el celular" width="280" />
+
+<br/><br/>
+
+| Inicio del cliente | Nuevo pedido | Seguimiento | Disponibles | Ruta del repartidor |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/capturas/movil-cliente.png" width="160" alt="Inicio del cliente" /> | <img src="docs/capturas/movil-nuevo.png" width="160" alt="Nuevo pedido" /> | <img src="docs/capturas/movil-pedido.png" width="160" alt="Seguimiento del pedido" /> | <img src="docs/capturas/movil-repartidor.png" width="160" alt="Pedidos disponibles" /> | <img src="docs/capturas/movil-ruta-repartidor.png" width="160" alt="Ruta del repartidor" /> |
+
+<br/>
+
+| Resumen del administrador | Tarifa y zona |
+|:---:|:---:|
+| <img src="docs/capturas/admin-resumen.png" width="420" alt="Resumen del administrador" /> | <img src="docs/capturas/admin-configuracion.png" width="420" alt="Tarifa y zona de servicio" /> |
+
+</div>
+
+> Las capturas se tomaron de la aplicación corriendo en local con cuentas y pedidos de prueba.
+
