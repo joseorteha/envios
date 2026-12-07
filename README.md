@@ -119,3 +119,18 @@ se paga **en efectivo al recibir**, con una tarifa fija que define el administra
 
 > Las capturas se tomaron de la aplicación corriendo en local con cuentas y pedidos de prueba.
 
+## 🧭 Arquitectura
+
+```mermaid
+flowchart LR
+    U["📱 Navegador / PWA"] -->|HTTPS| F["Next.js 16<br/>frontend :3000"]
+    F -->|"/api/* (proxy)"| B["Django REST Framework<br/>backend :8000"]
+    B --> D[("PostgreSQL 17")]
+    U -.->|teselas| O["OpenStreetMap"]
+    U -.->|rutas por calle| R["OSRM"]
+```
+
+- El navegador solo habla con `localhost:3000`; el frontend reenvía `/api/*` al backend.
+- Las reglas de negocio (bolsa de pedidos, cancelaciones, zona de servicio) se validan en el servidor.
+- Los pedidos pasan por los estados **pendiente → aceptado → en recolección → en camino → entregado** (o **cancelado**).
+
