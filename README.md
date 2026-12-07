@@ -18,3 +18,16 @@
 
 </div>
 
+## 📦 ¿Qué es?
+
+**Toma y Va** es una plataforma web que funciona como intermediaria entre las personas que necesitan
+**enviar o recoger paquetes** y los **repartidores locales** de la cabecera municipal de Zongolica, Veracruz.
+
+El cliente registra su pedido marcando en el mapa dónde se recoge y dónde se entrega; un repartidor
+aprobado lo acepta, y el cliente sigue el recorrido en vivo hasta que el paquete llega. El servicio
+se paga **en efectivo al recibir**, con una tarifa fija que define el administrador.
+
+<div align="center">
+  <img src="docs/capturas/ruta-animada.gif" alt="Ilustración animada: el repartidor avanza por las calles de A a B" width="360" />
+</div>
+
