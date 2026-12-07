@@ -54,3 +54,42 @@ se paga **en efectivo al recibir**, con una tarifa fija que define el administra
 | **Base de datos** | PostgreSQL 17 | Pedidos, usuarios, pagos, bitácora y notificaciones |
 | **Infraestructura** | Docker Compose · GitHub Actions | Levantar todo con un comando y CI en cada PR |
 
+## ✨ Funciones por rol
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🧍 Cliente
+- Registro e inicio de sesión
+- Pedido de **envío** o **recolección** marcando A y B en el mapa
+- Validación de que ambos puntos queden dentro de la zona
+- Seguimiento en vivo del repartidor
+- Cancelación mientras el repartidor no sale a recoger
+- Historial de pedidos y notificaciones
+
+</td>
+<td width="33%" valign="top">
+
+### 🛵 Repartidor
+- Registro sujeto a aprobación del administrador
+- Bolsa de pedidos disponibles en **lista** o **mapa**
+- Ubicación aproximada hasta aceptar (privacidad del cliente)
+- El primero que acepta se queda con el pedido
+- Avance por estados con un control deslizable
+- Confirmación del pago en efectivo al entregar
+
+</td>
+<td width="33%" valign="top">
+
+### 🛠️ Administrador
+- Resumen con cifras y pedidos por estado
+- Aprobación, desactivación y reactivación de cuentas
+- Consulta de todos los pedidos y pagos
+- **Tarifa y zona** de servicio ajustables en el mapa
+- Bitácora de acciones administrativas
+
+</td>
+</tr>
+</table>
+
