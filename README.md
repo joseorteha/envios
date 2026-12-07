@@ -134,3 +134,44 @@ flowchart LR
 - Las reglas de negocio (bolsa de pedidos, cancelaciones, zona de servicio) se validan en el servidor.
 - Los pedidos pasan por los estados **pendiente → aceptado → en recolección → en camino → entregado** (o **cancelado**).
 
+## 🚀 Levantar todo con Docker
+
+Requisito: Docker Desktop.
+
+```powershell
+Copy-Item .env.example .env    # define ADMIN_EMAIL y ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+| Servicio | Dirección |
+|---|---|
+| Aplicación | http://localhost:3000 |
+| Documentación de la API (Swagger) | http://localhost:8000/api/docs/ |
+| Panel de Django | http://localhost:8000/django-admin/ |
+| PostgreSQL | `localhost:5433` (usuario y base `envios`) |
+
+Al arrancar, el backend aplica las migraciones y crea el administrador de `.env` si no existe.
+La tarifa inicia en $0: entra como administrador a **Tarifa y zona** y defínela; hasta entonces no se pueden registrar envíos.
+
+Comandos útiles:
+
+```powershell
+docker compose logs -f backend      # ver registros (los correos de recuperación salen aquí)
+docker compose down                 # detener (los datos se conservan en el volumen)
+```
+
+### Ubicación en celulares
+
+El navegador solo da la ubicación en páginas seguras: `localhost` funciona en la computadora,
+pero desde un celular en la misma red (`http://192.168.x.x:3000`) el botón "Usar mi ubicación"
+y el seguimiento no funcionan sin HTTPS. Para probar en el celular se necesita un túnel o certificado HTTPS.
+
+### Desarrollo del frontend sin Docker
+
+```powershell
+docker compose up -d db backend
+cd frontend
+npm install
+npm run dev     # http://localhost:3000, usa el backend en http://localhost:8000
+```
+
