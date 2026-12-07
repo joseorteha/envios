@@ -1,0 +1,50 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.2, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\joseo\Documents\PROYECTOS 2026\envios\backend\.venv\Scripts\python.exe
+django: version: 5.2.20, settings: config.settings (from ini)
+rootdir: C:\Users\joseo\Documents\PROYECTOS 2026\envios\backend
+configfile: pytest.ini
+testpaths: tests
+plugins: django-4.14.0
+collecting ... collected 38 items
+
+tests/test_pedidos.py::test_crear_pedido_con_estado_inicial_costo_y_pago_pendiente PASSED [  2%]
+tests/test_pedidos.py::test_no_se_crean_pedidos_sin_tarifa_definida PASSED [  5%]
+tests/test_pedidos.py::test_colonia_fuera_de_cobertura_rechazada PASSED  [  7%]
+tests/test_pedidos.py::test_campos_obligatorios PASSED                   [ 10%]
+tests/test_pedidos.py::test_solo_clientes_crean_pedidos PASSED           [ 13%]
+tests/test_pedidos.py::test_cliente_no_ve_pedidos_de_otro PASSED         [ 15%]
+tests/test_pedidos.py::test_disponibles_no_muestran_datos_del_cliente PASSED [ 18%]
+tests/test_pedidos.py::test_repartidor_acepta_y_el_cliente_ve_al_repartidor PASSED [ 21%]
+tests/test_pedidos.py::test_un_pedido_aceptado_ya_no_se_puede_aceptar PASSED [ 23%]
+tests/test_pedidos.py::test_ocultar_quita_la_solicitud_solo_para_ese_repartidor PASSED [ 26%]
+tests/test_pedidos.py::test_flujo_completo_hasta_entregado_con_pago PASSED [ 28%]
+tests/test_pedidos.py::test_entrega_sin_pago_y_confirmacion_posterior PASSED [ 31%]
+tests/test_pedidos.py::test_otro_repartidor_no_puede_actualizar_el_pedido PASSED [ 34%]
+tests/test_pedidos.py::test_soltar_devuelve_el_pedido_a_la_bolsa PASSED  [ 36%]
+tests/test_pedidos.py::test_cliente_cancela_antes_de_la_recoleccion PASSED [ 39%]
+tests/test_pedidos.py::test_cliente_no_cancela_despues_de_la_recoleccion PASSED [ 42%]
+tests/test_pedidos.py::test_admin_cancela_en_cualquier_estado_no_final PASSED [ 44%]
+tests/test_pedidos.py::test_cancelar_exige_motivo PASSED                 [ 47%]
+tests/test_pedidos.py::test_repartidor_no_cancela PASSED                 [ 50%]
+tests/test_pedidos.py::test_tarifa_solo_la_cambia_el_admin PASSED        [ 52%]
+tests/test_pedidos.py::test_resumen_de_reportes PASSED                   [ 55%]
+tests/test_pedidos.py::test_notificaciones_propias PASSED                [ 57%]
+tests/test_pedidos.py::test_cancelacion_del_admin_queda_en_bitacora PASSED [ 60%]
+tests/test_usuarios.py::test_registro_cliente_queda_activo_y_puede_iniciar_sesion PASSED [ 63%]
+tests/test_usuarios.py::test_contrasena_se_guarda_cifrada PASSED         [ 65%]
+tests/test_usuarios.py::test_no_se_puede_registrar_como_administrador PASSED [ 68%]
+tests/test_usuarios.py::test_correo_duplicado_rechazado PASSED           [ 71%]
+tests/test_usuarios.py::test_repartidor_queda_pendiente_hasta_que_el_admin_lo_aprueba PASSED [ 73%]
+tests/test_usuarios.py::test_cuenta_desactivada_no_puede_iniciar_sesion PASSED [ 76%]
+tests/test_usuarios.py::test_solo_el_admin_gestiona_usuarios PASSED      [ 78%]
+tests/test_usuarios.py::test_sin_sesion_no_hay_acceso PASSED             [ 81%]
+tests/test_usuarios.py::test_actualizar_perfil_no_cambia_el_rol PASSED   [ 84%]
+tests/test_usuarios.py::test_recuperar_y_restablecer_contrasena PASSED   [ 86%]
+tests/test_usuarios.py::test_recuperar_no_revela_si_el_correo_existe PASSED [ 89%]
+tests/test_usuarios.py::test_aprobar_y_desactivar_notifican_al_repartidor PASSED [ 92%]
+tests/test_usuarios.py::test_cerrar_sesion_invalida_el_token_de_refresco PASSED [ 94%]
+tests/test_usuarios.py::test_limite_de_intentos_de_inicio_de_sesion PASSED [ 97%]
+tests/test_concurrencia.py::test_aceptacion_simultanea_asigna_a_un_solo_repartidor PASSED [100%]
+
+- generated xml file: C:\Users\joseo\Documents\PROYECTOS 2026\envios\docs\pruebas\resultados_pytest.xml -
+======================= 38 passed in 101.89s (0:01:41) ========================
