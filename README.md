@@ -222,3 +222,10 @@ La evidencia de la última ejecución de pruebas está en [`docs/pruebas/`](docs
 - Ramas por tema: `feat/…`, `fix/…`, `docs/…`, `test/…`, `chore/…`, `ci/…`.
 - Mensajes de commit con [Conventional Commits](https://www.conventionalcommits.org/es/).
 
+<div align="center">
+
+Hecho para la cabecera municipal de **Zongolica, Veracruz** 🧡
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:FF795D,100:36278B&height=120&section=footer" alt="" width="100%" />
+
+</div>
