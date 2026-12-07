@@ -1,0 +1,40 @@
+@startuml act3_registro_repartidor
+!include _estilo.iuml
+skinparam defaultFontSize 11
+
+|Repartidor|
+start
+:Llenar formulario de registro\n(nombre, teléfono, correo, contraseña);
+|Sistema|
+if (¿Datos válidos y correo\nno registrado?) then (no)
+  :Mostrar errores del formulario;
+  |Repartidor|
+  :Corregir datos;
+  stop
+else (sí)
+endif
+|Sistema|
+:Guardar la contraseña cifrada;
+:Crear cuenta de repartidor\nen estado "pendiente";
+|Repartidor|
+:Iniciar sesión;
+|Sistema|
+:Mostrar aviso de espera\nde aprobación;
+|Administrador|
+:Consultar repartidores pendientes;
+:Revisar datos del solicitante;
+:Aprobar o desactivar la cuenta
+(al desactivar, indicar el motivo);
+|Sistema|
+if (¿Cuenta aprobada?) then (sí)
+  :Cambiar estado a "activa";
+else (no)
+  :Cambiar estado a "desactivada";
+endif
+:Registrar la acción en la bitácora;
+:Notificar el resultado al repartidor;
+|Repartidor|
+:Si fue aprobado, consultar
+solicitudes disponibles;
+stop
+@enduml
