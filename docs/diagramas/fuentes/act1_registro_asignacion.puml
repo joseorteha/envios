@@ -1,0 +1,40 @@
+@startuml act1_registro_asignacion
+!include _estilo.iuml
+skinparam defaultFontSize 11
+
+|Cliente|
+start
+:Iniciar sesión;
+:Capturar solicitud:\ncolonias, direcciones, referencias\ny descripción del paquete;
+|Sistema|
+if (¿Colonias dentro de la zona\nde cobertura y tarifa definida?) then (no)
+  :Mostrar el motivo del rechazo;
+  |Cliente|
+  :Corregir los datos;
+  stop
+else (sí)
+  |Sistema|
+  :Registrar pedido "pendiente"\ncon folio, costo y pago pendiente;
+  :Notificar a los repartidores activos;
+endif
+|Repartidor|
+:Consultar solicitudes disponibles;
+if (¿Le interesa la solicitud?) then (no)
+  :Ocultar solicitud;
+  stop
+else (sí)
+  :Aceptar solicitud;
+endif
+|Sistema|
+:Bloquear el pedido y verificar\nque siga "pendiente";
+if (¿Otro repartidor la aceptó antes?) then (sí)
+  :Informar que ya no está disponible;
+  stop
+else (no)
+  :Asignar repartidor, estado "aceptado"\ny registrar fecha y hora;
+  :Notificar al cliente;
+endif
+|Cliente|
+:Consultar los datos\ndel repartidor asignado;
+stop
+@enduml
