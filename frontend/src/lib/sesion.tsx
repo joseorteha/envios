@@ -1,0 +1,94 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+import { api, ApiError, guardarTokens, leerTokens } from "./api";
+import type { Rol, Usuario } from "./tipos";
+
+interface Sesion {
+  usuario: Usuario | null;
+  /** true mientras se revisa si hay una sesión guardada. */
+  cargando: boolean;
+  /** true si el usuario cerró sesión (no hay que pedirle volver a la página donde estaba). */
+  cerrada: boolean;
+  entrar: (email: string, password: string) => Promise<Usuario>;
+  salir: () => Promise<void>;
+  recargar: () => Promise<void>;
+}
+
+const Contexto = createContext<Sesion | null>(null);
+
+export const INICIO_POR_ROL: Record<Rol, string> = {
+  cliente: "/cliente",
+  repartidor: "/repartidor",
+  administrador: "/admin",
+};
+
+const SIN_CAMBIO = Symbol("sin-cambio");
+
+/** Usuario de la sesión guardada; null si no hay sesión válida; SIN_CAMBIO si no hay conexión. */
+async function obtenerUsuario(): Promise<Usuario | null | typeof SIN_CAMBIO> {
+  if (!leerTokens()) return null;
+  try {
+    return await api<Usuario>("auth/yo/");
+  } catch (e) {
+    // Sin conexión no se cierra la sesión; con 401 (token inválido) sí.
+    if (e instanceof ApiError && e.status === 401) {
+      guardarTokens(null);
+      return null;
+    }
+    return SIN_CAMBIO;
+  }
+}
+
+export function SesionProvider({ children }: { children: React.ReactNode }) {
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [cerrada, setCerrada] = useState(false);
+
+  const recargar = useCallback(async () => {
+    const u = await obtenerUsuario();
+    if (u !== SIN_CAMBIO) setUsuario(u);
+  }, []);
+
+  useEffect(() => {
+    obtenerUsuario()
+      .then((u) => setUsuario(u === SIN_CAMBIO ? null : u))
+      .finally(() => setCargando(false));
+  }, []);
+
+  const entrar = useCallback(async (email: string, password: string) => {
+    const datos = await api<{ access: string; refresh: string; usuario: Usuario }>("auth/login/", {
+      metodo: "POST",
+      datos: { email, password },
+      publica: true,
+    });
+    guardarTokens({ access: datos.access, refresh: datos.refresh });
+    setCerrada(false);
+    setUsuario(datos.usuario);
+    return datos.usuario;
+  }, []);
+
+  const salir = useCallback(async () => {
+    const tokens = leerTokens();
+    if (tokens?.refresh) {
+      // Invalida el token de refresco en el servidor; si falla, igual se borra aquí.
+      await api("auth/logout/", { metodo: "POST", datos: { refresh: tokens.refresh }, publica: true }).catch(
+        () => undefined,
+      );
+    }
+    guardarTokens(null);
+    setCerrada(true);
+    setUsuario(null);
+  }, []);
+
+  return (
+    <Contexto.Provider value={{ usuario, cargando, cerrada, entrar, salir, recargar }}>{children}</Contexto.Provider>
+  );
+}
+
+export function useSesion(): Sesion {
+  const s = useContext(Contexto);
+  if (!s) throw new Error("useSesion debe usarse dentro de <SesionProvider>");
+  return s;
+}
