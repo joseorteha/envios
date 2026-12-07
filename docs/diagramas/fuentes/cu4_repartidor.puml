@@ -1,0 +1,33 @@
+@startuml cu4_repartidor
+!include _estilo.iuml
+left to right direction
+actor Repartidor as R
+
+rectangle "Servicio del repartidor (RF-03, RF-05, RF-06, RF-07, RF-09)" {
+  usecase "Consultar solicitudes\ndisponibles" as D1
+  usecase "Aceptar solicitud" as D2
+  usecase "Verificar que siga\ndisponible" as D3
+  usecase "Ocultar solicitud\n(rechazar)" as D4
+  usecase "Consultar pedidos\nasignados" as D5
+  usecase "Actualizar estado\n(recolección / en camino)" as D6
+  usecase "Confirmar entrega" as D7
+  usecase "Confirmar pago\nen efectivo" as D8
+  usecase "Soltar pedido" as D9
+  usecase "Consultar historial\nde entregas" as D10
+  usecase "Notificar al cliente" as D11
+}
+
+R --> D1
+R --> D5
+R --> D10
+R --> D2
+R --> D4
+D2 ..> D3 : <<include>>
+R --> D6
+R --> D7
+R --> D9
+D8 .> D7 : <<extend>>
+D2 ..> D11 : <<include>>
+D6 ..> D11 : <<include>>
+D7 ..> D11 : <<include>>
+@enduml
