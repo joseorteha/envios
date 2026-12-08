@@ -1,0 +1,5 @@
+# Caddy obtiene y renueva solo el certificado HTTPS de Let's Encrypt para el dominio.
+{$DOMINIO_API} {
+	encode zstd gzip
+	reverse_proxy backend:8000
+}
