@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { haceCuanto, segundosDesde } from "@/lib/formato";
 import { useAhora, useIntervalo } from "@/lib/ganchos";
-import type { Posicion, Seguimiento } from "@/lib/tipos";
+import type { Posicion, Recorrido, Seguimiento } from "@/lib/tipos";
 
 import { Aviso, Boton, PuntoVivo } from "./ui";
 
@@ -27,6 +27,27 @@ export function useSeguimiento(pedidoId: number, activo: boolean) {
   }, [pedidoId, activo]);
   useIntervalo(consultar, activo ? CADA_MS : null);
   return activo ? posicion : null;
+}
+
+/** El camino ya guardado se vuelve a pedir cada 30 s; el punto en vivo se agrega en el mapa. */
+const RECORRIDO_CADA_MS = 30_000;
+
+/**
+ * Camino real del repartidor: se actualiza mientras el pedido está en curso y se pide
+ * una vez cuando ya terminó (queda guardado como respaldo).
+ */
+export function useRecorrido(pedidoId: number, enCurso: boolean, terminado: boolean) {
+  const [recorrido, setRecorrido] = useState<Recorrido | null>(null);
+  const consultar = () =>
+    api<Recorrido>(`pedidos/${pedidoId}/recorrido/`)
+      .then(setRecorrido)
+      .catch(() => undefined);
+  useEffect(() => {
+    if (enCurso || terminado) consultar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedidoId, enCurso, terminado]);
+  useIntervalo(consultar, enCurso ? RECORRIDO_CADA_MS : null);
+  return enCurso || terminado ? recorrido : null;
 }
 
 /** Chip que va encima del mapa: en vivo (iris con latido), sin señal (ámbar) o esperando. */
@@ -177,7 +198,8 @@ export function CompartirUbicacion({
         </Boton>
       </div>
       <p className="text-sm text-gris">
-        El cliente ve por dónde vas mientras esta pantalla esté abierta. Se apaga sola al entregar.
+        El cliente ve por dónde vas mientras esta pantalla esté abierta; si la apagas o cambias de app, deja de
+        enviarse. Se apaga sola al entregar y tu recorrido queda guardado con el pedido como respaldo.
       </p>
       {sinGps && <Aviso tipo="error">Este navegador no puede compartir la ubicación.</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
