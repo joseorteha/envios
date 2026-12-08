@@ -10,7 +10,7 @@ import { Dialogo } from "@/componentes/dialogo";
 import { MapaPedido } from "@/componentes/mapas";
 import { DeslizaParaConfirmar } from "@/componentes/desliza";
 import { LineaTiempo, MomentoEntrega, ProgresoRuta, Ruta, Titular } from "@/componentes/pedido";
-import { CompartirUbicacion, EstadoSenal, useSeguimiento } from "@/componentes/seguimiento";
+import { CompartirUbicacion, EstadoSenal, useRecorrido, useSeguimiento } from "@/componentes/seguimiento";
 import { Avatar, Aviso, Boton, Cargando, RESORTE } from "@/componentes/ui";
 import { api, ApiError } from "@/lib/api";
 import { CON_SEGUIMIENTO, FINALES, TIPOS, titular } from "@/lib/estados";
@@ -18,7 +18,7 @@ import { formatoDinero, formatoFechaHora } from "@/lib/formato";
 import { useAltoVentana, useConsulta, useEsAncho } from "@/lib/ganchos";
 import { enlaceGoogleMaps, enlaceWaze } from "@/lib/geo";
 import { INICIO_POR_ROL, useSesion } from "@/lib/sesion";
-import type { CambioEstado, Pedido, Posicion, Punto, UsuarioPublico } from "@/lib/tipos";
+import type { CambioEstado, Pedido, Posicion, Punto, Recorrido, UsuarioPublico } from "@/lib/tipos";
 
 function Navegar({ punto }: { punto: Punto }) {
   return (
@@ -50,6 +50,40 @@ function Persona({ titulo, persona }: { titulo: string; persona: UsuarioPublico 
           <Phone className="size-5 text-iris" aria-hidden />
         </a>
       )}
+    </div>
+  );
+}
+
+function textoDistancia(m: number) {
+  return m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+/** Resumen del camino real con la clave de colores del mapa. */
+function ResumenCamino({ camino, terminado }: { camino: Recorrido; terminado: boolean }) {
+  const minutos =
+    camino.inicio && camino.fin ? Math.max(1, Math.round((Date.parse(camino.fin) - Date.parse(camino.inicio)) / 60_000)) : 0;
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      <p>
+        <span className="font-bold">{terminado ? "Camino que siguió el repartidor" : "Lleva recorrido"}:</span>{" "}
+        <span className="num">{textoDistancia(camino.distancia_m)}</span>
+        {minutos > 0 && <span className="num"> en {minutos} min</span>}
+      </p>
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gris">
+        <span className="inline-flex items-center gap-2">
+          <span aria-hidden className={`h-1 w-6 rounded-full ${terminado ? "bg-tinta" : "bg-gris-2"}`} />
+          {terminado ? "Camino real" : "Ya recorrido"}
+        </span>
+        {terminado ? (
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-0 w-6 border-t-2 border-dashed border-iris/60" /> Ruta sugerida
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-1 w-6 rounded-full bg-iris" /> Lo que le falta
+          </span>
+        )}
+      </p>
     </div>
   );
 }
@@ -87,6 +121,7 @@ export function DetallePedido() {
   const esRepartidor = rol === "repartidor";
   const conSeguimiento = !!p && CON_SEGUIMIENTO.includes(p.estado);
   const posicionRemota = useSeguimiento(id, conSeguimiento && !esRepartidor);
+  const camino = useRecorrido(id, conSeguimiento, !!p && FINALES.includes(p.estado));
 
   // Recargar el historial cuando cambia el estado.
   const estado = p?.estado;
@@ -185,6 +220,8 @@ export function DetallePedido() {
           origen={p.origen}
           destino={p.destino}
           repartidor={conSeguimiento ? posicion : null}
+          recorrido={camino?.puntos}
+          siguiente={p.estado === "en_recoleccion" ? p.origen : p.estado === "en_camino" ? p.destino : null}
           alto="100%"
           margen={[48, 72]}
           conHoja
@@ -299,6 +336,7 @@ export function DetallePedido() {
 
         <Bloque titulo="Seguimiento">
           <h2 className="text-lg font-extrabold">Seguimiento</h2>
+          {camino && camino.puntos.length > 1 && <ResumenCamino camino={camino} terminado={final} />}
           <LineaTiempo estado={p.estado} historial={historial.datos ?? []} />
         </Bloque>
 

@@ -6,6 +6,8 @@ Las operaciones que compiten entre usuarios bloquean la fila del pedido
 (SELECT ... FOR UPDATE) dentro de una transacción (RF-05, RNF-11).
 """
 
+import math
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -21,6 +23,7 @@ from .models import (
     Pedido,
     PedidoOculto,
     PosicionRepartidor,
+    PuntoRecorrido,
 )
 
 E = EstadoPedido
@@ -36,6 +39,11 @@ ESTADOS_CANCELABLES_CLIENTE = {E.PENDIENTE, E.ACEPTADO}
 
 # El repartidor comparte su ubicación solo mientras va por el paquete o lo lleva.
 ESTADOS_CON_SEGUIMIENTO = {E.EN_RECOLECCION, E.EN_CAMINO}
+
+# Recorrido: no se guardan lecturas de GPS muy imprecisas ni movimientos menores
+# a unos pasos (con el teléfono quieto el GPS "tiembla" unos metros).
+RECORRIDO_PRECISION_MAX_M = 50
+RECORRIDO_MOVIMIENTO_MIN_M = 10
 
 
 class ReglaNegocioError(Exception):
@@ -288,4 +296,42 @@ def registrar_posicion(pedido_id, repartidor, lat, lng, precision_m=None):
         pedido=pedido,
         defaults={"lat": lat, "lng": lng, "precision_m": precision_m},
     )
+    _agregar_al_recorrido(pedido, lat, lng, precision_m)
     return posicion
+
+
+def distancia_m(lat1, lng1, lat2, lng2):
+    """Distancia en metros entre dos coordenadas (fórmula del haversine)."""
+    radio_tierra = 6_371_000
+    f1, f2 = math.radians(float(lat1)), math.radians(float(lat2))
+    df = f2 - f1
+    dl = math.radians(float(lng2) - float(lng1))
+    a = math.sin(df / 2) ** 2 + math.cos(f1) * math.cos(f2) * math.sin(dl / 2) ** 2
+    return 2 * radio_tierra * math.asin(math.sqrt(a))
+
+
+def _agregar_al_recorrido(pedido, lat, lng, precision_m):
+    if precision_m is not None and precision_m > RECORRIDO_PRECISION_MAX_M:
+        return
+    ultimo = PuntoRecorrido.objects.filter(pedido=pedido).order_by("-registrado_en", "-id").first()
+    if ultimo and ultimo.estado == pedido.estado and (
+        distancia_m(ultimo.lat, ultimo.lng, lat, lng) < RECORRIDO_MOVIMIENTO_MIN_M
+    ):
+        return
+    PuntoRecorrido.objects.create(
+        pedido=pedido, estado=pedido.estado, lat=lat, lng=lng, precision_m=precision_m
+    )
+
+
+def resumen_recorrido(pedido):
+    """Puntos del camino real, distancia total y tiempo entre el primer y el último punto."""
+    puntos = list(PuntoRecorrido.objects.filter(pedido=pedido).order_by("registrado_en", "id"))
+    total = sum(
+        distancia_m(a.lat, a.lng, b.lat, b.lng) for a, b in zip(puntos, puntos[1:])
+    )
+    return {
+        "puntos": puntos,
+        "distancia_m": round(total),
+        "inicio": puntos[0].registrado_en if puntos else None,
+        "fin": puntos[-1].registrado_en if puntos else None,
+    }

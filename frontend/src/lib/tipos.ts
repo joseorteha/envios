@@ -105,6 +105,21 @@ export interface Seguimiento {
   posicion: Posicion | null;
 }
 
+export interface PuntoRecorrido {
+  lat: number;
+  lng: number;
+  estado: EstadoPedido;
+  registrado_en: string;
+}
+
+/** Camino real del repartidor; se conserva después de la entrega como respaldo. */
+export interface Recorrido {
+  puntos: PuntoRecorrido[];
+  distancia_m: number;
+  inicio: string | null;
+  fin: string | null;
+}
+
 export interface Configuracion {
   tarifa_servicio: string;
   zona_centro_lat: string;
