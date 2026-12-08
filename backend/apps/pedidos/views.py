@@ -22,6 +22,7 @@ from .serializers import (
     PedidoDisponibleSerializer,
     PedidoSerializer,
     PosicionSerializer,
+    RecorridoSerializer,
 )
 
 
@@ -220,6 +221,18 @@ class PedidoViewSet(
                 "posicion": PosicionSerializer(posicion).data if posicion else None,
             }
         )
+
+    @extend_schema(
+        responses=RecorridoSerializer,
+        description=(
+            "Camino real que siguió el repartidor (cliente del pedido, repartidor asignado o "
+            "administrador). Se conserva después de la entrega como respaldo."
+        ),
+    )
+    @action(detail=True, methods=["get"])
+    def recorrido(self, request, pk=None):
+        pedido = self.get_object()
+        return Response(RecorridoSerializer(servicios.resumen_recorrido(pedido)).data)
 
 
 class PagoViewSet(viewsets.ReadOnlyModelViewSet):

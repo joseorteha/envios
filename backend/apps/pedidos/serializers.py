@@ -5,7 +5,7 @@ from apps.catalogos import geo
 from apps.catalogos.models import ConfiguracionServicio
 from apps.usuarios.serializers import UsuarioPublicoSerializer
 
-from .models import HistorialEstado, Pago, Pedido, PosicionRepartidor
+from .models import HistorialEstado, Pago, Pedido, PosicionRepartidor, PuntoRecorrido
 
 
 class PagoSerializer(serializers.ModelSerializer):
@@ -179,6 +179,22 @@ class PosicionSerializer(serializers.ModelSerializer):
         model = PosicionRepartidor
         fields = ["lat", "lng", "precision_m", "actualizado_en"]
         read_only_fields = ["actualizado_en"]
+
+
+class PuntoRecorridoSerializer(serializers.ModelSerializer):
+    lat = serializers.FloatField()
+    lng = serializers.FloatField()
+
+    class Meta:
+        model = PuntoRecorrido
+        fields = ["lat", "lng", "estado", "registrado_en"]
+
+
+class RecorridoSerializer(serializers.Serializer):
+    puntos = PuntoRecorridoSerializer(many=True)
+    distancia_m = serializers.IntegerField(help_text="Distancia recorrida en metros.")
+    inicio = serializers.DateTimeField(allow_null=True)
+    fin = serializers.DateTimeField(allow_null=True)
 
 
 class NotaSerializer(serializers.Serializer):
