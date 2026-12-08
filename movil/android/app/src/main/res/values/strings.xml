@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Toma y Va</string>
+    <string name="title_activity_main">Toma y Va</string>
+    <string name="package_name">mx.tomayva.app</string>
+    <string name="custom_url_scheme">mx.tomayva.app</string>
+    <!-- Aviso fijo mientras el repartidor comparte su ubicación con la app en segundo plano. -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Ubicación del repartidor</string>
+    <string name="capacitor_background_geolocation_notification_color">#36278B</string>
+</resources>

@@ -7,6 +7,7 @@ import { type RolRegistro, SelectorRol } from "@/componentes/selector-rol";
 import { Aviso, Boton, Campo } from "@/componentes/ui";
 import { api, ApiError } from "@/lib/api";
 import { cargarGoogle } from "@/lib/google";
+import { useEsApp } from "@/lib/nativo";
 import { type FaltaRegistro, useSesion } from "@/lib/sesion";
 
 interface Pendiente extends FaltaRegistro {
@@ -25,6 +26,7 @@ export function AccesoGoogle({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const enApp = useEsApp();
 
   // El ID de cliente lo da el servidor: así solo se configura en un lugar.
   useEffect(() => {
@@ -52,7 +54,7 @@ export function AccesoGoogle({ children }: { children: React.ReactNode }) {
   }, [entrarConGoogle]);
 
   useEffect(() => {
-    if (!clientId || pendiente) return;
+    if (!clientId || pendiente || enApp) return;
     let vigente = true;
     cargarGoogle()
       .then((google) => {
@@ -79,7 +81,11 @@ export function AccesoGoogle({ children }: { children: React.ReactNode }) {
     return () => {
       vigente = false;
     };
-  }, [clientId, pendiente]);
+  }, [clientId, pendiente, enApp]);
+
+  // Dentro de la app móvil no se muestra: Google bloquea su inicio de sesión en vistas web
+  // incrustadas (se entra con correo hasta tener el inicio de sesión nativo).
+  if (enApp) return <>{children}</>;
 
   if (pendiente) {
     return <CompletarRegistro pendiente={pendiente} onCancelar={() => setPendiente(null)} />;
