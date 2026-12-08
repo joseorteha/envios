@@ -1,0 +1,16 @@
+{
+  "appId": "mx.tomayva.app",
+  "appName": "Toma y Va",
+  "webDir": "www",
+  "backgroundColor": "#fbf7f1",
+  "server": {
+    "url": "https://zongolica-envios.vercel.app",
+    "errorPath": "sin-conexion.html"
+  },
+  "android": {
+    "useLegacyBridge": true
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

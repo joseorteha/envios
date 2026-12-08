@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { haceCuanto, segundosDesde } from "@/lib/formato";
 import { useAhora, useIntervalo } from "@/lib/ganchos";
+import { enviarNativo, UbicacionFondo, useEsApp } from "@/lib/nativo";
 import type { Posicion, Recorrido, Seguimiento } from "@/lib/tipos";
 
 import { Aviso, Boton, PuntoVivo } from "./ui";
@@ -76,6 +77,14 @@ export function EstadoSenal({ posicion }: { posicion: Posicion | null }) {
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
 
+interface Lectura {
+  lat: number;
+  lng: number;
+  precision_m: number;
+  /** Hora de la lectura (ms). */
+  t: number;
+}
+
 /**
  * Repartidor: comparte su ubicación mientras el pedido está en recolección o en camino
  * y la app está abierta. Mantiene la pantalla encendida si el navegador lo permite.
@@ -92,26 +101,97 @@ export function CompartirUbicacion({
   const [activo, setActivo] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [ultimoEnvio, setUltimoEnvio] = useState<string | null>(null);
-  const ultima = useRef<GeolocationPosition | null>(null);
-  const enviada = useRef<number>(0);
+  const ultima = useRef<Lectura | null>(null);
+  /** Hora de la última lectura enviada y momento del último envío. */
+  const enviada = useRef(0);
+  const enviadaEn = useRef(0);
   const ahora = useAhora();
+  const enApp = useEsApp();
 
-  const sinGps = typeof navigator !== "undefined" && !("geolocation" in navigator);
+  const sinGps = !enApp && typeof navigator !== "undefined" && !("geolocation" in navigator);
+
+  // Envía la lectura más reciente si no se ha enviado ya. Dentro de la app va por la
+  // conexión nativa para que siga funcionando con el teléfono bloqueado.
+  const enviar = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => {
+    enviar.current = async () => {
+      const l = ultima.current;
+      if (!l || l.t === enviada.current) return;
+      const anterior = enviada.current;
+      enviada.current = l.t;
+      enviadaEn.current = Date.now();
+      const datos = {
+        lat: Math.round(l.lat * 1e6) / 1e6,
+        lng: Math.round(l.lng * 1e6) / 1e6,
+        precision_m: Math.round(l.precision_m * 10) / 10,
+      };
+      const ruta = `pedidos/${pedidoId}/ubicacion/`;
+      try {
+        const r = enApp
+          ? await enviarNativo<Posicion>(ruta, datos)
+          : await api<Posicion>(ruta, { metodo: "POST", datos });
+        setUltimoEnvio(r.actualizado_en);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 409) {
+          setActivo(false);
+          onTerminado();
+        } else {
+          enviada.current = anterior; // se reintenta con la siguiente lectura
+        }
+      }
+    };
+  }, [pedidoId, onTerminado, enApp]);
 
   // Seguir la posición del GPS.
   useEffect(() => {
     if (!activo || sinGps) return;
+    const recibir = (l: Lectura) => {
+      ultima.current = l;
+      setError(null);
+      onPosicion({ lat: l.lat, lng: l.lng, precision_m: l.precision_m, actualizado_en: new Date(l.t).toISOString() });
+    };
+
+    if (enApp) {
+      // App: sigue llegando con la pantalla apagada. Como el reloj de la página se frena en
+      // segundo plano, aquí mismo se envía cada 10 s.
+      let vigente = true;
+      let id: string | null = null;
+      UbicacionFondo.addWatcher(
+        {
+          backgroundTitle: "Entrega en curso",
+          backgroundMessage: "Toma y Va comparte tu ubicación con el cliente hasta que entregues.",
+          requestPermissions: true,
+          stale: false,
+          distanceFilter: 0,
+        },
+        (lectura, err) => {
+          if (err) {
+            setError(
+              err.code === "NOT_AUTHORIZED"
+                ? "La app no tiene permiso de ubicación. Actívalo en Ajustes para que el cliente vea por dónde vas."
+                : "No se pudo obtener tu ubicación. Revisa que el GPS esté encendido.",
+            );
+            return;
+          }
+          if (!lectura) return;
+          recibir({ lat: lectura.latitude, lng: lectura.longitude, precision_m: lectura.accuracy, t: lectura.time ?? Date.now() });
+          if (Date.now() - enviadaEn.current >= CADA_MS) enviar.current();
+        },
+      )
+        .then((w) => {
+          if (vigente) id = w;
+          else UbicacionFondo.removeWatcher({ id: w });
+        })
+        .catch(() => setError("No se pudo activar la ubicación de la app."));
+      return () => {
+        vigente = false;
+        if (id) UbicacionFondo.removeWatcher({ id });
+      };
+    }
+
     const id = navigator.geolocation.watchPosition(
-      (pos) => {
-        ultima.current = pos;
-        setError(null);
-        onPosicion({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          precision_m: pos.coords.accuracy,
-          actualizado_en: new Date(pos.timestamp).toISOString(),
-        });
-      },
+      (pos) =>
+        recibir({ lat: pos.coords.latitude, lng: pos.coords.longitude, precision_m: pos.coords.accuracy, t: pos.timestamp }),
       (err) =>
         setError(
           err.code === err.PERMISSION_DENIED
@@ -121,11 +201,12 @@ export function CompartirUbicacion({
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [activo, sinGps, onPosicion]);
+  }, [activo, sinGps, onPosicion, enApp]);
 
   // Pantalla encendida (Wake Lock API), se vuelve a pedir al regresar a la pestaña.
+  // En la app no hace falta: la ubicación sigue con la pantalla apagada.
   useEffect(() => {
-    if (!activo || !("wakeLock" in navigator)) return;
+    if (!activo || enApp || !("wakeLock" in navigator)) return;
     let candado: WakeLockSentinelLike | null = null;
     const pedir = async () => {
       try {
@@ -141,33 +222,10 @@ export function CompartirUbicacion({
       document.removeEventListener("visibilitychange", alVolver);
       candado?.release().catch(() => undefined);
     };
-  }, [activo]);
+  }, [activo, enApp]);
 
-  // Enviar la última posición cada 10 s (solo si hay una nueva).
-  useIntervalo(
-    async () => {
-      const pos = ultima.current;
-      if (!pos || pos.timestamp === enviada.current) return;
-      try {
-        const r = await api<Posicion>(`pedidos/${pedidoId}/ubicacion/`, {
-          metodo: "POST",
-          datos: {
-            lat: Math.round(pos.coords.latitude * 1e6) / 1e6,
-            lng: Math.round(pos.coords.longitude * 1e6) / 1e6,
-            precision_m: Math.round(pos.coords.accuracy * 10) / 10,
-          },
-        });
-        enviada.current = pos.timestamp;
-        setUltimoEnvio(r.actualizado_en);
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 409) {
-          setActivo(false);
-          onTerminado();
-        }
-      }
-    },
-    activo ? CADA_MS : null,
-  );
+  // Enviar la última posición cada 10 s mientras la pantalla está a la vista.
+  useIntervalo(() => enviar.current(), activo ? CADA_MS : null);
 
   const fallando = activo && (!!error || sinGps);
   return (
@@ -198,8 +256,10 @@ export function CompartirUbicacion({
         </Boton>
       </div>
       <p className="text-sm text-gris">
-        El cliente ve por dónde vas mientras esta pantalla esté abierta; si la apagas o cambias de app, deja de
-        enviarse. Se apaga sola al entregar y tu recorrido queda guardado con el pedido como respaldo.
+        {enApp
+          ? "El cliente ve por dónde vas aunque bloquees el teléfono o abras otra app."
+          : "El cliente ve por dónde vas mientras esta pantalla esté abierta; si la apagas o cambias de app, deja de enviarse."}{" "}
+        Se apaga sola al entregar y tu recorrido queda guardado con el pedido como respaldo.
       </p>
       {sinGps && <Aviso tipo="error">Este navegador no puede compartir la ubicación.</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}

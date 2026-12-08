@@ -122,7 +122,7 @@ function Encabezado({ rol }: { rol: Rol }) {
   const activo = useActivo(rol);
 
   return (
-    <header className="sticky top-0 z-[1000] border-b border-borde bg-fondo/85 backdrop-blur-md">
+    <header className="sticky top-0 z-[1000] border-b border-borde bg-fondo/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
         <Link href={INICIO_POR_ROL[rol]} className="mr-auto rounded-xl py-1" aria-label="Inicio">
           <Marca />
