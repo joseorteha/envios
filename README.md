@@ -175,6 +175,13 @@ npm install
 npm run dev     # http://localhost:3000, usa el backend en http://localhost:8000
 ```
 
+## ☁️ Despliegue
+
+- **Frontend:** Vercel publica cada cambio en `main` (carpeta `frontend`).
+- **Backend y base de datos:** VPS con Docker y HTTPS automático (Caddy). Cuando el CI pasa en `main`, GitHub Actions construye la imagen del backend, respalda la base y actualiza el servidor.
+
+Detalles en [`deploy/README.md`](deploy/README.md).
+
 ## 🗂️ Estructura del repositorio
 
 ```text
@@ -194,7 +201,8 @@ envios/
 │   ├── propuesta FRONT/  propuesta visual y recursos de marca
 │   ├── pruebas/          evidencia de las pruebas
 │   └── capturas/         imágenes de este README
-├── .github/              CI y plantillas de issues y PR
+├── deploy/              producción en el VPS (Docker Compose, Caddy, script)
+├── .github/              CI, despliegue y plantillas de issues y PR
 └── docker-compose.yml
 ```
 

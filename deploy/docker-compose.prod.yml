@@ -1,0 +1,60 @@
+# Producción en el VPS: base de datos, backend y Caddy (HTTPS automático).
+# El frontend vive en Vercel y llega aquí por https://$DOMINIO_API/api/...
+#
+# Lo usa deploy/desplegar.sh; a mano:
+#   cd /opt/envios && docker compose -f docker-compose.prod.yml ps
+name: envios
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: envios
+      POSTGRES_USER: envios
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U envios -d envios"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Sin "ports": la base no queda expuesta a internet, solo la ve el backend.
+
+  backend:
+    image: ghcr.io/joseorteha/envios-backend:${ETIQUETA:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://envios:${POSTGRES_PASSWORD}@db:5432/envios
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/configuracion/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO_API: ${DOMINIO_API:?Falta DOMINIO_API en .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
