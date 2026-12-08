@@ -41,7 +41,7 @@ export function guardarTokens(tokens: Tokens | null) {
 
 let renovando: Promise<boolean> | null = null;
 
-async function renovar(): Promise<boolean> {
+export async function renovar(): Promise<boolean> {
   const tokens = leerTokens();
   if (!tokens?.refresh) return false;
   renovando ??= fetch("/api/auth/token/refrescar/", {
@@ -73,7 +73,7 @@ const MENSAJES: Record<number, string> = {
   502: "No hay conexión con el servidor. Intenta de nuevo en un momento.",
 };
 
-async function aError(r: Response): Promise<ApiError> {
+export async function aError(r: Response): Promise<ApiError> {
   let cuerpo: unknown = null;
   try {
     cuerpo = await r.json();
