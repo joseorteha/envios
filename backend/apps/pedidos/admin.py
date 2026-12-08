@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import HistorialEstado, Pago, Pedido
+from .models import HistorialEstado, Pago, Pedido, PuntoRecorrido
 
 
 class HistorialInline(admin.TabularInline):
@@ -17,6 +17,17 @@ class PagoInline(admin.StackedInline):
     can_delete = False
 
 
+class RecorridoInline(admin.TabularInline):
+    model = PuntoRecorrido
+    extra = 0
+    readonly_fields = ["registrado_en", "estado", "lat", "lng", "precision_m"]
+    fields = readonly_fields
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):
     """Solo lectura: los cambios de estado se hacen por la API para que se apliquen las reglas."""
@@ -24,7 +35,7 @@ class PedidoAdmin(admin.ModelAdmin):
     list_display = ["folio", "estado", "cliente", "repartidor", "zona_origen", "zona_destino", "costo", "creado_en"]
     list_filter = ["estado", "tipo", "creado_en"]
     search_fields = ["cliente__email", "repartidor__email", "direccion_origen", "direccion_destino"]
-    inlines = [PagoInline, HistorialInline]
+    inlines = [PagoInline, HistorialInline, RecorridoInline]
 
     def has_change_permission(self, request, obj=None):
         return False
