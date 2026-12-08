@@ -2,7 +2,7 @@ import pytest
 
 from apps.catalogos.models import ConfiguracionServicio
 from apps.notificaciones.models import Notificacion
-from apps.pedidos.models import Pago, Pedido, PosicionRepartidor
+from apps.pedidos.models import Pago, Pedido, PosicionRepartidor, PuntoRecorrido
 
 from .conftest import DENTRO_A, FUERA, cliente_api
 
@@ -260,7 +260,7 @@ def test_repartidor_comparte_ubicacion_y_el_cliente_la_ve(cliente, repartidor, p
     r = cliente_api(cliente).get(f"/api/pedidos/{pedido['id']}/ubicacion/")
     assert r.status_code == 200 and r.data["seguimiento"] is True
     assert r.data["posicion"]["lat"] == POSICION["lat"]
-    # Solo se guarda el último punto.
+    # La posición en vivo es una sola (se sobrescribe); el camino va en el recorrido.
     r_api.post(f"/api/pedidos/{pedido['id']}/ubicacion/", {"lat": 18.6660, "lng": -96.9970}, format="json")
     assert PosicionRepartidor.objects.filter(pedido_id=pedido["id"]).count() == 1
 
@@ -303,3 +303,68 @@ def test_el_seguimiento_se_apaga_al_cancelar(admin, repartidor, pedido):
     r_api.post(f"/api/pedidos/{pedido['id']}/ubicacion/", POSICION, format="json")
     cliente_api(admin).post(f"/api/pedidos/{pedido['id']}/cancelar/", {"motivo": "Prueba"}, format="json")
     assert not PosicionRepartidor.objects.filter(pedido_id=pedido["id"]).exists()
+
+
+# --- Recorrido real ---
+
+# ~45 m al norte cada uno.
+CAMINO = [
+    {"lat": 18.6672, "lng": -96.9978, "precision_m": 8},
+    {"lat": 18.6676, "lng": -96.9978, "precision_m": 8},
+    {"lat": 18.6680, "lng": -96.9978, "precision_m": 8},
+]
+
+
+def test_el_recorrido_guarda_cada_punto_en_orden(cliente, repartidor, pedido):
+    r_api = _en_recoleccion(repartidor, pedido)
+    url = f"/api/pedidos/{pedido['id']}/ubicacion/"
+    r_api.post(url, CAMINO[0], format="json")
+    r_api.post(f"/api/pedidos/{pedido['id']}/avanzar/")
+    for punto in CAMINO[1:]:
+        r_api.post(url, punto, format="json")
+
+    r = cliente_api(cliente).get(f"/api/pedidos/{pedido['id']}/recorrido/")
+    assert r.status_code == 200
+    assert [(p["lat"], p["estado"]) for p in r.data["puntos"]] == [
+        (18.6672, "en_recoleccion"),
+        (18.6676, "en_camino"),
+        (18.668, "en_camino"),
+    ]
+    assert 85 <= r.data["distancia_m"] <= 95
+    assert r.data["inicio"] and r.data["fin"]
+
+
+def test_el_recorrido_ignora_el_temblor_del_gps_y_lecturas_imprecisas(repartidor, pedido):
+    r_api = _en_recoleccion(repartidor, pedido)
+    url = f"/api/pedidos/{pedido['id']}/ubicacion/"
+    r_api.post(url, CAMINO[0], format="json")
+    r_api.post(url, {"lat": 18.66723, "lng": -96.99782, "precision_m": 8}, format="json")  # ~4 m
+    r_api.post(url, {**CAMINO[2], "precision_m": 300}, format="json")
+    assert PuntoRecorrido.objects.filter(pedido_id=pedido["id"]).count() == 1
+    # Aun así la posición en vivo sí se actualiza.
+    assert float(PosicionRepartidor.objects.get(pedido_id=pedido["id"]).lat) == CAMINO[2]["lat"]
+
+
+def test_el_recorrido_se_conserva_despues_de_entregar(cliente, repartidor, admin, pedido):
+    r_api = _en_recoleccion(repartidor, pedido)
+    url = f"/api/pedidos/{pedido['id']}/ubicacion/"
+    r_api.post(url, CAMINO[0], format="json")
+    r_api.post(f"/api/pedidos/{pedido['id']}/avanzar/")
+    r_api.post(url, CAMINO[2], format="json")
+    r_api.post(f"/api/pedidos/{pedido['id']}/entregar/", {"pago_recibido": True}, format="json")
+
+    assert not PosicionRepartidor.objects.filter(pedido_id=pedido["id"]).exists()
+    for quien in (cliente, repartidor, admin):
+        r = cliente_api(quien).get(f"/api/pedidos/{pedido['id']}/recorrido/")
+        assert r.status_code == 200 and len(r.data["puntos"]) == 2
+
+
+def test_otro_cliente_no_ve_el_recorrido(otro_cliente, repartidor, pedido):
+    r_api = _en_recoleccion(repartidor, pedido)
+    r_api.post(f"/api/pedidos/{pedido['id']}/ubicacion/", CAMINO[0], format="json")
+    assert cliente_api(otro_cliente).get(f"/api/pedidos/{pedido['id']}/recorrido/").status_code == 404
+
+
+def test_pedido_sin_recorrido(cliente, pedido):
+    r = cliente_api(cliente).get(f"/api/pedidos/{pedido['id']}/recorrido/")
+    assert r.data == {"puntos": [], "distancia_m": 0, "inicio": None, "fin": None}
