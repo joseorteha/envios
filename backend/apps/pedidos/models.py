@@ -163,8 +163,8 @@ class PedidoOculto(models.Model):
 class PosicionRepartidor(models.Model):
     """Última ubicación que compartió el repartidor de un pedido en curso.
 
-    Solo se guarda el último punto (no el recorrido) y se borra cuando el pedido
-    se entrega, se cancela o el repartidor lo suelta.
+    Se sobrescribe en cada envío y se borra cuando el pedido se entrega, se cancela
+    o el repartidor lo suelta. El camino completo queda en PuntoRecorrido.
     """
 
     pedido = models.OneToOneField(Pedido, on_delete=models.CASCADE, related_name="posicion")
@@ -179,3 +179,27 @@ class PosicionRepartidor(models.Model):
 
     def __str__(self):
         return f"{self.pedido.folio} · {self.lat}, {self.lng}"
+
+
+class PuntoRecorrido(models.Model):
+    """Un punto del camino real del repartidor mientras va por el paquete o lo lleva.
+
+    Se conserva después de la entrega como respaldo del servicio: muestra por dónde
+    pasó el paquete. Solo lo ven el cliente del pedido, su repartidor y el administrador.
+    """
+
+    pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name="recorrido")
+    estado = models.CharField(max_length=20, choices=EstadoPedido.choices)
+    lat = _lat("latitud")
+    lng = _lng("longitud")
+    precision_m = models.FloatField("precisión (metros)", null=True, blank=True)
+    registrado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "punto del recorrido"
+        verbose_name_plural = "puntos del recorrido"
+        ordering = ["registrado_en", "id"]
+        indexes = [models.Index(fields=["pedido", "registrado_en"])]
+
+    def __str__(self):
+        return f"{self.pedido.folio} · {self.registrado_en:%H:%M:%S} · {self.lat}, {self.lng}"
