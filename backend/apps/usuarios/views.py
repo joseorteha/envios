@@ -15,11 +15,13 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from apps.notificaciones.models import notificar
 
+from .google import CredencialInvalida, verificar_credencial_google
 from .models import Bitacora, Usuario
 from .permisos import EsAdministrador
 from .serializers import (
     BitacoraSerializer,
     CambiarPasswordSerializer,
+    GoogleSerializer,
     MotivoSerializer,
     RecuperarPasswordSerializer,
     RegistroSerializer,
@@ -44,6 +46,80 @@ class IniciarSesionView(TokenObtainPairView):
 
     serializer_class = TokenConRolSerializer
     throttle_scope = "acceso"
+
+
+def sesion_para(usuario):
+    """Misma respuesta que el inicio de sesión con contraseña: tokens y datos del usuario."""
+    refresh = TokenConRolSerializer.get_token(usuario)
+    return {"access": str(refresh.access_token), "refresh": str(refresh), "usuario": UsuarioSerializer(usuario).data}
+
+
+class GoogleView(APIView):
+    """Entrar o registrarse con Google.
+
+    GET devuelve el ID de cliente para dibujar el botón (vacío si no está configurado).
+    POST recibe la credencial de Google:
+      - si la cuenta existe, inicia sesión;
+      - si no existe y faltan teléfono y rol, responde ``registro_requerido`` con el nombre y correo;
+      - si no existe y vienen teléfono y rol, crea la cuenta (el repartidor queda pendiente).
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_scope = "acceso"
+
+    def get_throttles(self):
+        # Consultar el ID de cliente no cuenta como intento de acceso.
+        return [] if self.request.method == "GET" else super().get_throttles()
+
+    @extend_schema(responses={200: None})
+    def get(self, request):
+        return Response({"client_id": settings.GOOGLE_CLIENT_ID})
+
+    @extend_schema(request=GoogleSerializer, responses={200: None, 201: None})
+    def post(self, request):
+        if not settings.GOOGLE_CLIENT_ID:
+            return Response(
+                {"detail": "Entrar con Google no está disponible."}, status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+        s = GoogleSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            identidad = verificar_credencial_google(s.validated_data["credencial"])
+        except CredencialInvalida:
+            return Response(
+                {"detail": "No se pudo verificar tu cuenta de Google. Intenta de nuevo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        usuario = Usuario.objects.filter(email=identidad.email).first()
+        if usuario:
+            if not usuario.is_active or usuario.estado_cuenta == Usuario.EstadoCuenta.DESACTIVADA:
+                return Response(
+                    {"detail": "Tu cuenta fue desactivada. Comunícate con el administrador."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            return Response(sesion_para(usuario))
+
+        telefono = s.validated_data.get("telefono", "").strip()
+        rol = s.validated_data.get("rol")
+        if not telefono or not rol:
+            return Response(
+                {"registro_requerido": True, "email": identidad.email, "nombre_completo": identidad.nombre}
+            )
+        nombre = s.validated_data.get("nombre_completo", "").strip() or identidad.nombre or identidad.email
+        usuario = Usuario.objects.create_user(
+            email=identidad.email,
+            password=None,  # Sin contraseña: entra con Google o la crea con "Olvidé mi contraseña".
+            nombre_completo=nombre,
+            telefono=telefono,
+            rol=rol,
+            # Regla 5: el repartidor espera la aprobación del administrador.
+            estado_cuenta=Usuario.EstadoCuenta.PENDIENTE
+            if rol == Usuario.Rol.REPARTIDOR
+            else Usuario.EstadoCuenta.ACTIVA,
+        )
+        return Response(sesion_para(usuario), status=status.HTTP_201_CREATED)
 
 
 class PerfilView(generics.RetrieveUpdateAPIView):

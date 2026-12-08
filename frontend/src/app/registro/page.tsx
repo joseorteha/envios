@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { AccesoGoogle } from "@/componentes/acceso-google";
 import { TarjetaAcceso } from "@/componentes/tarjeta-acceso";
 import { Cargando } from "@/componentes/ui";
 
@@ -12,7 +13,9 @@ export default function Registro() {
   return (
     <TarjetaAcceso titulo="Crear cuenta">
       <Suspense fallback={<Cargando />}>
-        <FormularioRegistro />
+        <AccesoGoogle>
+          <FormularioRegistro />
+        </AccesoGoogle>
       </Suspense>
     </TarjetaAcceso>
   );

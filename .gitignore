@@ -29,3 +29,6 @@ frontend/.env*.local
 
 # Documento escolar (solo local, no se publica)
 docs/documento/
+
+# Credenciales de Google (OAuth): nunca se suben
+client_secret*.json
