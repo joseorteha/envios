@@ -10,7 +10,7 @@ import { Aparecer, Marca } from "./ui";
 export function TarjetaAcceso({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[1fr_minmax(28rem,36rem)]">
-      <div className="relative flex flex-col overflow-hidden px-5 pt-5 lg:sticky lg:top-0 lg:h-dvh lg:p-10">
+      <div className="relative flex flex-col overflow-hidden px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] lg:sticky lg:top-0 lg:h-dvh lg:p-10">
         <Link href="/" className="relative z-10 self-start rounded-xl" aria-label="Ir al inicio">
           <Marca />
         </Link>
