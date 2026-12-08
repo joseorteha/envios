@@ -143,6 +143,9 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["http://localhost:8000"])
 FRONTEND_URL = env("FRONTEND_URL")
+# Entrar con Google: ID de cliente OAuth (Google Cloud → Google Auth Platform → Clientes).
+# Vacío = la opción no aparece en la página.
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 
 # En desarrollo los correos (recuperación de contraseña) se imprimen en la consola.
 EMAIL_BACKEND = env(

@@ -19,6 +19,7 @@ router.register("admin/bitacora", u.BitacoraViewSet, basename="admin-bitacora")
 auth = [
     path("registro/", u.RegistroView.as_view(), name="registro"),
     path("login/", u.IniciarSesionView.as_view(), name="login"),
+    path("google/", u.GoogleView.as_view(), name="google"),
     path("token/refrescar/", TokenRefreshView.as_view(), name="token-refrescar"),
     path("logout/", TokenBlacklistView.as_view(), name="logout"),
     path("yo/", u.PerfilView.as_view(), name="perfil"),
