@@ -94,6 +94,15 @@ class TokenConRolSerializer(TokenObtainPairSerializer):
         return data
 
 
+class GoogleSerializer(serializers.Serializer):
+    """Entrar con Google. La primera vez se completan teléfono y rol (Google no da el teléfono)."""
+
+    credencial = serializers.CharField()
+    nombre_completo = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    telefono = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    rol = serializers.ChoiceField(choices=ROLES_REGISTRO, required=False)
+
+
 class RecuperarPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
