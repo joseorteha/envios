@@ -5,6 +5,20 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { api, ApiError, guardarTokens, leerTokens } from "./api";
 import type { Rol, Usuario } from "./tipos";
 
+/** Datos extra para crear la cuenta la primera vez que alguien entra con Google. */
+export interface RegistroGoogle {
+  nombre_completo: string;
+  telefono: string;
+  rol: "cliente" | "repartidor";
+}
+
+/** Respuesta cuando la cuenta de Google todavía no existe en la plataforma. */
+export interface FaltaRegistro {
+  registro_requerido: true;
+  email: string;
+  nombre_completo: string;
+}
+
 interface Sesion {
   usuario: Usuario | null;
   /** true mientras se revisa si hay una sesión guardada. */
@@ -12,6 +26,8 @@ interface Sesion {
   /** true si el usuario cerró sesión (no hay que pedirle volver a la página donde estaba). */
   cerrada: boolean;
   entrar: (email: string, password: string) => Promise<Usuario>;
+  /** Entra con la credencial de Google; si la cuenta no existe devuelve FaltaRegistro. */
+  entrarConGoogle: (credencial: string, registro?: RegistroGoogle) => Promise<Usuario | FaltaRegistro>;
   salir: () => Promise<void>;
   recargar: () => Promise<void>;
 }
@@ -69,6 +85,19 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
     return datos.usuario;
   }, []);
 
+  const entrarConGoogle = useCallback(async (credencial: string, registro?: RegistroGoogle) => {
+    const datos = await api<{ access: string; refresh: string; usuario: Usuario } | FaltaRegistro>("auth/google/", {
+      metodo: "POST",
+      datos: { credencial, ...registro },
+      publica: true,
+    });
+    if ("registro_requerido" in datos) return datos;
+    guardarTokens({ access: datos.access, refresh: datos.refresh });
+    setCerrada(false);
+    setUsuario(datos.usuario);
+    return datos.usuario;
+  }, []);
+
   const salir = useCallback(async () => {
     const tokens = leerTokens();
     if (tokens?.refresh) {
@@ -83,7 +112,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Contexto.Provider value={{ usuario, cargando, cerrada, entrar, salir, recargar }}>{children}</Contexto.Provider>
+    <Contexto.Provider value={{ usuario, cargando, cerrada, entrar, entrarConGoogle, salir, recargar }}>{children}</Contexto.Provider>
   );
 }
 
