@@ -1,16 +1,14 @@
 "use client";
 
-import { Check, Package, Route } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { RedirigirConSesion } from "@/componentes/redirigir";
+import { type RolRegistro, SelectorRol } from "@/componentes/selector-rol";
 import { Aviso, Boton, Campo } from "@/componentes/ui";
 import { api, ApiError } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-
-type RolRegistro = "cliente" | "repartidor";
 
 export function FormularioRegistro() {
   const { entrar } = useSesion();
@@ -44,49 +42,7 @@ export function FormularioRegistro() {
   return (
     <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
       <RedirigirConSesion />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-[0.9375rem] font-semibold">¿Cómo vas a usar el servicio?</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["cliente", "Enviar o recibir", "Registro pedidos", Package],
-              ["repartidor", "Repartir", "Entrego pedidos", Route],
-            ] as const
-          ).map(([valor, titulo, texto, Icono]) => {
-            const elegido = rol === valor;
-            return (
-              <label
-                key={valor}
-                className={`relative flex cursor-pointer flex-col gap-2 rounded-2xl border-2 p-4 transition-[border-color,background-color,scale] duration-150 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-iris ${
-                  elegido ? "border-iris bg-crema" : "border-borde hover:border-gris-2"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="rol"
-                  value={valor}
-                  checked={elegido}
-                  onChange={() => setRol(valor)}
-                  className="sr-only"
-                />
-                <Icono className={`size-6 ${elegido ? "text-iris" : "text-gris"}`} aria-hidden />
-                <span className="font-extrabold">{titulo}</span>
-                <span className="text-sm font-normal text-gris">{texto}</span>
-                {elegido && (
-                  <span aria-hidden className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-iris text-blanco">
-                    <Check className="size-3.5" strokeWidth={3} />
-                  </span>
-                )}
-              </label>
-            );
-          })}
-        </div>
-        {rol === "repartidor" && (
-          <Aviso tipo="espera" className="text-sm">
-            Las cuentas de repartidor las aprueba el administrador antes de poder aceptar pedidos.
-          </Aviso>
-        )}
-      </fieldset>
+      <SelectorRol valor={rol} onCambio={setRol} />
       <Campo
         etiqueta="Nombre completo"
         autoComplete="name"
