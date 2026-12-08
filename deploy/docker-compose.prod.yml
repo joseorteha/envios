@@ -1,5 +1,12 @@
-# Producción en el VPS: base de datos, backend y Caddy (HTTPS automático).
+# Producción en el VPS: base de datos, backend y, si hace falta, Caddy (HTTPS automático).
 # El frontend vive en Vercel y llega aquí por https://$DOMINIO_API/api/...
+#
+# Dos formas de publicar el backend:
+#   - Servidor con otro Caddy ya instalado (caso actual): COMPOSE_PROFILES vacío y
+#     RED_PROXY = red de ese Caddy. Ese Caddy reenvía a envios-backend:8000
+#     (ver caddy-compartido.caddy).
+#   - Servidor solo para este proyecto: COMPOSE_PROFILES=caddy-propio y
+#     RED_PROXY=envios_proxy (créala una vez con: docker network create envios_proxy).
 #
 # Lo usa deploy/desplegar.sh; a mano:
 #   cd /opt/envios && docker compose -f docker-compose.prod.yml ps
@@ -31,6 +38,11 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://envios:${POSTGRES_PASSWORD}@db:5432/envios
+    networks:
+      default:
+      proxy:
+        aliases:
+          - envios-backend
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/configuracion/')"]
       interval: 10s
@@ -40,6 +52,7 @@ services:
 
   caddy:
     image: caddy:2
+    profiles: [caddy-propio]
     restart: unless-stopped
     depends_on:
       - backend
@@ -53,6 +66,14 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: ${RED_PROXY:?Falta RED_PROXY en .env}
 
 volumes:
   pgdata:
