@@ -1,0 +1,13 @@
+# Bloque para agregar al Caddyfile de otro proyecto que ya ocupa los puertos 80 y 443
+# en el mismo servidor. Ese Caddy saca el certificado HTTPS y reenvía al backend de
+# Toma y Va por la red compartida (RED_PROXY).
+#
+# Después de agregarlo:  docker exec <contenedor-caddy> caddy reload --config /etc/caddy/Caddyfile
+80-190-72-3.sslip.io {
+	encode gzip zstd
+	reverse_proxy envios-backend:8000 {
+		# Navegador → Vercel → Caddy → Django: se conserva la IP real del cliente
+		# que manda Vercel, para el límite de intentos (NUM_PROXIES=2).
+		header_up X-Forwarded-For "{http.request.header.X-Forwarded-For}, {remote_host}"
+	}
+}
