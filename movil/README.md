@@ -77,6 +77,21 @@ instalarla con Sideloadly; los datos se conservan) y caben 3 apps así por iPhon
 [Apple Developer](https://developer.apple.com/programs/) (99 USD al año) la firma dura un año y se
 puede distribuir por TestFlight.
 
+## Entrar con Google en la app
+
+Google no deja usar su botón web dentro de una app, así que la app usa la ventana de cuentas
+nativa del sistema (`@capgo/capacitor-social-login`). En Google Cloud Console, en el mismo proyecto
+del ID de cliente web (`GOOGLE_CLIENT_ID`), se crean dos credenciales **ID de cliente de OAuth**:
+
+| Tipo | Datos | Variable del servidor |
+| --- | --- | --- |
+| Android | Paquete `mx.tomayva.app` y la huella **SHA-1** de la llave de firma (`keytool -list -v -keystore toma-y-va.jks`) | `GOOGLE_ANDROID_CLIENT_ID` |
+| iOS | ID del paquete `mx.tomayva.app` | `GOOGLE_IOS_CLIENT_ID` |
+
+Las dos van en el `.env` del servidor. El botón aparece en cada app solo cuando su variable tiene
+valor. En iPhone, además, el ID de cliente invertido (`com.googleusercontent.apps.…`) va como
+esquema de URL en `ios/App/App/Info.plist` (`CFBundleURLTypes`), porque Google regresa a la app por ahí.
+
 ## Íconos y pantalla de inicio
 
 Salen de `recursos/` (isotipo sobre crema; la pantalla de inicio oscura usa el isotipo en negativo).

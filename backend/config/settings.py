@@ -146,6 +146,11 @@ FRONTEND_URL = env("FRONTEND_URL")
 # Entrar con Google: ID de cliente OAuth (Google Cloud → Google Auth Platform → Clientes).
 # Vacío = la opción no aparece en la página.
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+# Entrar con Google desde las apps. iOS: el token puede llegar a nombre de este cliente.
+# Android: el token llega a nombre del cliente web; su ID solo indica que ya está dado de alta
+# (con el paquete y la huella SHA-1 de la llave de firma) y que la app puede mostrar el botón.
+GOOGLE_IOS_CLIENT_ID = env("GOOGLE_IOS_CLIENT_ID", default="")
+GOOGLE_ANDROID_CLIENT_ID = env("GOOGLE_ANDROID_CLIENT_ID", default="")
 
 # En desarrollo los correos (recuperación de contraseña) se imprimen en la consola.
 EMAIL_BACKEND = env(
