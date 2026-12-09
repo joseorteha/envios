@@ -1,0 +1,30 @@
+# Entra como repartidor y recorre sus pestañas. Necesita una cuenta de prueba:
+#   maestro test -e EMAIL=... -e CLAVE=... --include-tags con-sesion maestro/
+appId: mx.tomayva.app
+name: Repartidor con sesión
+tags:
+  - con-sesion
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 20000
+- tapOn: "Iniciar sesión"
+- tapOn: "Correo electrónico"
+- inputText: ${EMAIL}
+- tapOn: "Contraseña"
+- inputText: ${CLAVE}
+- hideKeyboard
+- tapOn: "Entrar"
+- extendedWaitUntil:
+    visible: "Disponibles"
+    timeout: 20000
+- takeScreenshot: disponibles
+- tapOn: "Entregas"
+- assertVisible: "Mis entregas"
+- takeScreenshot: entregas
+- tapOn: "Disponibles"
+# En la pantalla principal, "atrás" sale de la app en lugar de volver a iniciar sesión.
+- back
+- assertNotVisible: "Correo electrónico"

@@ -1,0 +1,6 @@
+# Pruebas de las apps con Maestro (https://maestro.dev): tocan la app instalada como una persona.
+# Ver movil/README.md, sección "Pruebas con Maestro".
+flows:
+  - "*.yaml"
+excludeTags:
+  - con-sesion

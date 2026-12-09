@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 
-import { vibrar } from "@/lib/nativo";
+import { manejarAtras, vibrar } from "@/lib/nativo";
+import { INICIO_POR_ROL } from "@/lib/sesion";
+
+/** Pantallas principales: desde aquí "atrás" sale de la app. */
+const RAICES = new Set(["/", "/bienvenida", ...Object.values(INICIO_POR_ROL)]);
 
 /** Lo que se puede tocar: botones y pestañas de la barra inferior. */
 const TOCABLE = ".btn, .pestana";
@@ -11,10 +15,13 @@ const TOCABLE = ".btn, .pestana";
  * Respuesta al toque como en las apps nativas, para toda la página:
  * - En la app, una vibración ligera al tocar un botón o una pestaña.
  * - En Android (app o navegador), la onda de Material que sale desde el dedo.
+ * - En la app de Android, el botón "atrás" del sistema (ver manejarAtras).
  */
 export function Tacto() {
   useEffect(() => {
     const raiz = document.documentElement;
+    // La página ya responde a toques (React ya tomó el control): las pruebas E2E esperan esto.
+    raiz.dataset.listo = "";
     const enApp = "app" in raiz.dataset;
     const android = raiz.dataset.plataforma === "android";
     const reducido = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -54,11 +61,14 @@ export function Tacto() {
       window.addEventListener("pointercancel", soltar);
     }
 
+    const quitarAtras = enApp ? manejarAtras(RAICES) : () => undefined;
+
     // Safari en iPhone solo aplica :active (el botón que se hunde) si hay un oyente de toque.
     const nada = () => undefined;
     document.addEventListener("pointerdown", alPresionar, { passive: true });
     document.addEventListener("touchstart", nada, { passive: true });
     return () => {
+      quitarAtras();
       document.removeEventListener("pointerdown", alPresionar);
       document.removeEventListener("touchstart", nada);
     };
