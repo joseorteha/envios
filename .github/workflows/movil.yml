@@ -3,8 +3,9 @@
 #
 # - Android: en cada push a main se compila el APK firmado y se publica en la versión
 #   "app-android" de GitHub (enlace fijo para descargar e instalar en el teléfono).
-# - iPhone: se comprueba que compile para el simulador. Para instalarla en un iPhone hace falta
-#   la cuenta de desarrollador de Apple (ver movil/README.md).
+# - iPhone: se compila un IPA sin firmar y se publica en la versión "app-ios". Se instala
+#   desde Windows con Sideloadly y un Apple ID gratuito, que lo firma al instalarlo; con
+#   cuenta gratuita la firma dura 7 días y hay que reinstalar (ver movil/README.md).
 name: App móvil
 
 on:
@@ -83,7 +84,7 @@ jobs:
           gh release upload app-android "$RUNNER_TEMP/toma-y-va.apk" --clobber
 
   ios:
-    name: iPhone (compila para el simulador)
+    name: iPhone (IPA sin firmar)
     runs-on: macos-latest
     defaults:
       run:
@@ -97,8 +98,29 @@ jobs:
           cache-dependency-path: movil/package-lock.json
       - run: npm ci
       - run: npx cap sync ios
-      - name: Compilar
+
+      - name: Compilar para iPhone
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
-            CODE_SIGNING_ALLOWED=NO build | tail -20
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release             -sdk iphoneos -destination "generic/platform=iOS"             -derivedDataPath "$RUNNER_TEMP/dd"             MARKETING_VERSION="1.0.${GITHUB_RUN_NUMBER}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}"             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""             build | tail -20
+          test -d "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app"
+
+      - name: Empaquetar el IPA
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf Payload && mkdir Payload
+          cp -R dd/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry toma-y-va.ipa Payload
+          ls -lh toma-y-va.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toma-y-va-ios
+          path: ${{ runner.temp }}/toma-y-va.ipa
+
+      - name: Publicar en la versión "app-ios"
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view app-ios >/dev/null 2>&1 || gh release create app-ios             --title "App iPhone de Toma y Va" --prerelease --target main             --notes "IPA sin firmar. Se instala desde una computadora con Sideloadly y un Apple ID (ver movil/README.md). Se actualiza sola en cada cambio de la app móvil."
+          gh release upload app-ios "$RUNNER_TEMP/toma-y-va.ipa" --clobber
