@@ -4,6 +4,8 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
+import { esApp, vibrar } from "@/lib/nativo";
+
 const PERILLA = 56;
 const MARGEN = 4;
 
@@ -46,7 +48,8 @@ export function DeslizaParaConfirmar({
   function alSoltar() {
     if (limite && x.get() > limite * 0.85) {
       animate(x, limite, { type: "spring", duration: 0.25, bounce: 0 });
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(20);
+      if (esApp()) vibrar("exito");
+      else if ("vibrate" in navigator) navigator.vibrate?.(20);
       onConfirmar();
       window.setTimeout(regresar, 600);
     } else regresar();
