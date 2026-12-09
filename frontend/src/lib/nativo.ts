@@ -1,8 +1,8 @@
 // Puente con la app móvil (Capacitor). La app carga esta misma página web; aquí se usan
 // las funciones que solo existen dentro de ella. En el navegador nada de esto se activa.
 
-import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
-import { useSyncExternalStore } from "react";
+import { Capacitor, CapacitorHttp, registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { aError, leerTokens, renovar } from "./api";
 
@@ -139,4 +139,54 @@ export async function entrarConGoogleNativo(webClientId: string, iosClientId: st
   const token = r.result?.idToken;
   if (!token) throw new Error("Google no devolvió el token.");
   return token;
+}
+
+/* ---------- Barras del sistema ---------- */
+
+/**
+ * Mientras la pantalla esté abierta, la hora y la batería se ven claras (para fondos oscuros)
+ * y el fondo de la página es tinta, también al estirar la página en iPhone. Al salir, vuelve todo.
+ */
+export function useBarrasOscuras() {
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const antes = raiz.style.background;
+    raiz.style.background = "var(--color-tinta)";
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const color = meta?.content;
+    if (meta) meta.content = "#211735";
+    if (esApp()) SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => undefined);
+    return () => {
+      raiz.style.background = antes;
+      if (meta && color) meta.content = color;
+      if (esApp()) SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => undefined);
+    };
+  }, []);
+}
+
+/* ---------- Botón "atrás" de Android (@capacitor/app) ---------- */
+
+interface PluginApp {
+  addListener(evento: "backButton", fn: (e: { canGoBack: boolean }) => void): Promise<{ remove: () => Promise<void> }>;
+  exitApp(): Promise<void>;
+}
+
+const AppNativa = registerPlugin<PluginApp>("App");
+
+/**
+ * Atrás como en las apps de Android: cierra primero una hoja abierta; en una pantalla principal
+ * (bienvenida o inicio del rol) sale de la app en lugar de volver al inicio de sesión.
+ * Devuelve la función para quitar el oyente.
+ */
+export function manejarAtras(raices: Set<string>): () => void {
+  if (Capacitor.getPlatform() !== "android" || !Capacitor.isPluginAvailable("App")) return () => undefined;
+  const oyente = AppNativa.addListener("backButton", ({ canGoBack }) => {
+    const hoja = document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (hoja) hoja.close();
+    else if (!canGoBack || raices.has(location.pathname)) AppNativa.exitApp().catch(() => undefined);
+    else history.back();
+  });
+  return () => {
+    oyente.then((o) => o.remove()).catch(() => undefined);
+  };
 }

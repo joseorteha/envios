@@ -83,6 +83,45 @@ jobs:
             --notes "Descarga toma-y-va.apk desde el teléfono e instálala. Se actualiza sola en cada cambio de la app móvil."
           gh release upload app-android "$RUNNER_TEMP/toma-y-va.apk" --clobber
 
+  maestro-android:
+    name: Android · pruebas con Maestro (emulador)
+    needs: android
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: toma-y-va-android
+          path: ${{ runner.temp }}/apk
+      - name: Activar KVM (acelera el emulador)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instalar Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Probar la app en el emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r "$RUNNER_TEMP/apk/toma-y-va.apk"
+            maestro test movil/maestro --format junit --output "$RUNNER_TEMP/maestro.xml" --test-output-dir "$RUNNER_TEMP/maestro"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-android
+          path: |
+            ${{ runner.temp }}/maestro.xml
+            ${{ runner.temp }}/maestro
+          retention-days: 14
+
   ios:
     name: iPhone (IPA sin firmar)
     runs-on: macos-latest

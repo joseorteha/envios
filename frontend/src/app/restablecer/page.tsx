@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Nueva contraseña" };
 
 export default function Restablecer() {
   return (
-    <TarjetaAcceso titulo="Nueva contraseña">
+    <TarjetaAcceso titulo="Nueva contraseña" atras="/entrar">
       <Suspense fallback={<Cargando />}>
         <FormularioRestablecer />
       </Suspense>

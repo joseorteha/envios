@@ -92,6 +92,31 @@ Las dos van en el `.env` del servidor. El botón aparece en cada app solo cuando
 valor. En iPhone, además, el ID de cliente invertido (`com.googleusercontent.apps.…`) va como
 esquema de URL en `ios/App/App/Info.plist` (`CFBundleURLTypes`), porque Google regresa a la app por ahí.
 
+## Pruebas automáticas (QA)
+
+**Web en iPhone, Android y computadora: [Playwright](https://playwright.dev).** Las pruebas están
+en `frontend/e2e/` y GitHub las corre en cada cambio (trabajo "E2E · Playwright"). El reporte, con
+capturas de cada plataforma, queda como artefacto `reporte-e2e`. En tu computadora, con el
+backend y el frontend levantados:
+
+```powershell
+cd frontend
+npx playwright test
+```
+
+**Apps instaladas: [Maestro](https://maestro.dev).** Los flujos están en `maestro/`. Tocan la app
+como una persona: bienvenida, iniciar sesión, pestañas y el botón "atrás". Después de cada
+compilación del APK en `main`, GitHub los corre en un emulador de Android; el resultado y las
+capturas quedan en el artefacto `maestro-android`. Para correrlos en tu teléfono conectado por
+cable, instala Maestro y ejecuta:
+
+```powershell
+maestro test movil/maestro
+```
+
+El flujo con sesión necesita una cuenta de repartidor de prueba:
+`maestro test -e EMAIL=... -e CLAVE=... --include-tags con-sesion movil/maestro`.
+
 ## Íconos y pantalla de inicio
 
 Salen de `recursos/` (isotipo sobre crema; la pantalla de inicio oscura usa el isotipo en negativo).

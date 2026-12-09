@@ -1,9 +1,9 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { animate, motion, useReducedMotion, type Variants } from "motion/react";
 import Link from "next/link";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { ESTADOS } from "@/lib/estados";
 
@@ -182,6 +182,9 @@ type CampoProps = React.InputHTMLAttributes<HTMLInputElement> & {
 
 export function Campo({ etiqueta, error, ayuda, multilinea, className = "", ...resto }: CampoProps) {
   const id = useId();
+  // Contraseñas: botón de ojo para ver lo escrito, como en las apps nativas.
+  const esClave = resto.type === "password";
+  const [verClave, setVerClave] = useState(false);
   const desc = error ? `${id}-error` : ayuda ? `${id}-ayuda` : undefined;
   const comunes = {
     id,
@@ -196,6 +199,19 @@ export function Campo({ etiqueta, error, ayuda, multilinea, className = "", ...r
           {...comunes}
           {...(resto as unknown as React.TextareaHTMLAttributes<HTMLTextAreaElement>)}
         />
+      ) : esClave ? (
+        <div className="relative">
+          <input {...comunes} {...resto} type={verClave ? "text" : "password"} className="pr-14" />
+          <button
+            type="button"
+            onClick={() => setVerClave((v) => !v)}
+            aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+            aria-pressed={verClave}
+            className="absolute inset-y-0 right-1 my-auto flex size-11 items-center justify-center rounded-full text-gris"
+          >
+            {verClave ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          </button>
+        </div>
       ) : (
         <input {...comunes} {...resto} />
       )}

@@ -35,10 +35,11 @@ export const viewport: Viewport = {
 /**
  * Marca la plataforma en <html> antes de pintar, para que cada una tome su estilo sin parpadeo:
  * "ios" (estilo Apple), "android" (Material 3) o "web". Dentro de la app la da Capacitor; en el
- * navegador del celular se deduce del sistema. `data-app` solo existe dentro de la app.
+ * navegador del celular se deduce del sistema. `data-app` solo existe dentro de la app, y ahí la
+ * portada (que es para la web) se cambia por la bienvenida antes de pintarse.
  */
 const PLATAFORMA = `(function(){try{var d=document.documentElement,c=window.Capacitor,p=c&&c.getPlatform&&c.getPlatform();
-if(p==="ios"||p==="android"){d.dataset.app="";}else{var u=navigator.userAgent;
+if(p==="ios"||p==="android"){d.dataset.app="";if(location.pathname==="/")location.replace("/bienvenida");}else{var u=navigator.userAgent;
 p=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(u)?"android":"web";}
 d.dataset.plataforma=p;}catch(e){}})();`;
 

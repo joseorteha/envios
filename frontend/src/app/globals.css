@@ -836,6 +836,29 @@
   }
 }
 
+/* Partes que solo se ven dentro de la app o solo en la web. */
+.solo-app {
+  display: none;
+}
+[data-app] .solo-app {
+  display: flex;
+}
+.solo-web {
+  display: flex;
+}
+[data-app] .solo-web {
+  display: none;
+}
+/* Acceso dentro de la app: página blanca y continua bajo la barra de regreso. */
+[data-app] .acceso {
+  background: var(--color-superficie);
+}
+[data-app] .acceso-hoja {
+  margin-top: 0;
+  border-radius: 0;
+  padding-top: 0.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
