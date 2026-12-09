@@ -155,11 +155,18 @@ export function useBarrasOscuras() {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const color = meta?.content;
     if (meta) meta.content = "#211735";
-    if (esApp()) SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => undefined);
+    // Solo si la página se dibuja debajo de la barra de estado (iPhone y Android 15+). En Android
+    // más viejo la barra tiene fondo propio claro y los iconos claros no se verían.
+    const sonda = document.createElement("div");
+    sonda.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden";
+    document.body.append(sonda);
+    const debajo = sonda.offsetHeight > 0;
+    sonda.remove();
+    if (esApp() && debajo) SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => undefined);
     return () => {
       raiz.style.background = antes;
       if (meta && color) meta.content = color;
-      if (esApp()) SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => undefined);
+      if (esApp() && debajo) SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => undefined);
     };
   }, []);
 }
