@@ -25,11 +25,19 @@ class IdentidadGoogle:
     nombre: str
 
 
+def clientes_aceptados() -> set[str]:
+    """ID de cliente para los que puede venir el token: la web (y la app de Android) y la app de iPhone."""
+    return {c for c in (settings.GOOGLE_CLIENT_ID, settings.GOOGLE_IOS_CLIENT_ID) if c}
+
+
 def verificar_credencial_google(credencial: str) -> IdentidadGoogle:
     try:
-        datos = id_token.verify_oauth2_token(credencial, _TRANSPORTE, settings.GOOGLE_CLIENT_ID)
+        # La audiencia se revisa abajo contra todos los clientes aceptados.
+        datos = id_token.verify_oauth2_token(credencial, _TRANSPORTE, audience=None)
     except ValueError as e:
         raise CredencialInvalida(str(e)) from e
+    if datos.get("aud") not in clientes_aceptados():
+        raise CredencialInvalida("El token no es para esta aplicación.")
     if datos.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
         raise CredencialInvalida("Emisor desconocido.")
     if not datos.get("email") or not datos.get("email_verified"):

@@ -74,7 +74,13 @@ class GoogleView(APIView):
 
     @extend_schema(responses={200: None})
     def get(self, request):
-        return Response({"client_id": settings.GOOGLE_CLIENT_ID})
+        return Response(
+            {
+                "client_id": settings.GOOGLE_CLIENT_ID,
+                "ios_client_id": settings.GOOGLE_IOS_CLIENT_ID,
+                "android_listo": bool(settings.GOOGLE_ANDROID_CLIENT_ID),
+            }
+        )
 
     @extend_schema(request=GoogleSerializer, responses={200: None, 201: None})
     def post(self, request):
