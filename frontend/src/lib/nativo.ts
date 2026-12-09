@@ -96,3 +96,47 @@ export function vibrar(tipo: "toque" | "ligero" | "exito" | "error" = "toque") {
         : Vibracion.impact({ style: tipo === "ligero" ? "LIGHT" : "MEDIUM" });
   p.catch(() => undefined);
 }
+
+/* ---------- Entrar con Google en la app (@capgo/capacitor-social-login) ---------- */
+
+interface PluginAccesoSocial {
+  initialize(opciones: {
+    google: {
+      webClientId: string;
+      iOSClientId?: string;
+      iOSServerClientId?: string;
+      mode: "online";
+      skipAuthOnlyAuthorizationAfterSignIn?: boolean;
+    };
+  }): Promise<void>;
+  login(opciones: { provider: "google"; options: Record<string, never> }): Promise<{ result?: { idToken?: string | null } }>;
+}
+
+const AccesoSocial = registerPlugin<PluginAccesoSocial>("SocialLogin");
+
+/**
+ * true si esta app puede entrar con Google de forma nativa: tiene el plugin (las versiones
+ * viejas de la app no) y el servidor indica que la plataforma ya está dada de alta en Google.
+ */
+export function googleNativoDisponible(iosClientId: string, androidListo: boolean): boolean {
+  if (!esApp() || !Capacitor.isPluginAvailable("SocialLogin")) return false;
+  return Capacitor.getPlatform() === "ios" ? !!iosClientId : androidListo;
+}
+
+/** Abre la ventana de cuentas de Google del sistema y devuelve el token de identidad. */
+export async function entrarConGoogleNativo(webClientId: string, iosClientId: string): Promise<string> {
+  await AccesoSocial.initialize({
+    google: {
+      webClientId,
+      iOSClientId: iosClientId || undefined,
+      iOSServerClientId: webClientId,
+      mode: "online",
+      // Solo hace falta el token de identidad, no permisos extra de Google.
+      skipAuthOnlyAuthorizationAfterSignIn: true,
+    },
+  });
+  const r = await AccesoSocial.login({ provider: "google", options: {} });
+  const token = r.result?.idToken;
+  if (!token) throw new Error("Google no devolvió el token.");
+  return token;
+}

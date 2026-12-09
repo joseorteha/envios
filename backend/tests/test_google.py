@@ -96,3 +96,34 @@ def test_cuenta_desactivada_no_entra(api):
         r = api.post(URL, {"credencial": "token"})
     assert r.status_code == 400
     assert "access" not in r.data
+
+
+class TestAudiencia:
+    """El token puede venir a nombre del cliente web (web y Android) o del de iPhone; de nadie más."""
+
+    WEB = "cliente-de-prueba.apps.googleusercontent.com"
+    IOS = "ios-de-prueba.apps.googleusercontent.com"
+
+    def _verificar(self, settings, aud):
+        from apps.usuarios.google import verificar_credencial_google
+
+        settings.GOOGLE_IOS_CLIENT_ID = self.IOS
+        datos = {"aud": aud, "iss": "https://accounts.google.com", "email": "Ana@Gmail.com", "email_verified": True}
+        with mock.patch("apps.usuarios.google.id_token.verify_oauth2_token", return_value=datos):
+            return verificar_credencial_google("token")
+
+    def test_acepta_web_e_iphone(self, settings):
+        assert self._verificar(settings, self.WEB).email == "ana@gmail.com"
+        assert self._verificar(settings, self.IOS).email == "ana@gmail.com"
+
+    def test_rechaza_otro_cliente(self, settings):
+        with pytest.raises(CredencialInvalida):
+            self._verificar(settings, "otra-app.apps.googleusercontent.com")
+
+    def test_indica_que_apps_estan_listas(self, api, settings):
+        assert api.get(URL).data["android_listo"] is False
+        settings.GOOGLE_IOS_CLIENT_ID = self.IOS
+        settings.GOOGLE_ANDROID_CLIENT_ID = "android-de-prueba.apps.googleusercontent.com"
+        r = api.get(URL)
+        assert r.data["ios_client_id"] == self.IOS
+        assert r.data["android_listo"] is True
