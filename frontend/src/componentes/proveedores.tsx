@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { SesionProvider } from "@/lib/sesion";
 
 import { AvisosProvider } from "./avisos";
+import { Tacto } from "./tacto";
 
 export function Proveedores({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -17,6 +18,7 @@ export function Proveedores({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
+      <Tacto />
       <SesionProvider>
         <AvisosProvider>{children}</AvisosProvider>
       </SesionProvider>

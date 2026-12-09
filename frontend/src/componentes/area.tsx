@@ -20,7 +20,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
-import { useIntervalo } from "@/lib/ganchos";
+import { useDesplazado, useIntervalo } from "@/lib/ganchos";
 import { INICIO_POR_ROL, useSesion } from "@/lib/sesion";
 import type { Notificacion, Pagina, Rol } from "@/lib/tipos";
 
@@ -120,9 +120,10 @@ function useActivo(rol: Rol) {
 function Encabezado({ rol }: { rol: Rol }) {
   const { usuario, salir } = useSesion();
   const activo = useActivo(rol);
+  const desplazado = useDesplazado();
 
   return (
-    <header className="sticky top-0 z-[1000] border-b border-borde bg-fondo/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header className="barra-superior" data-desplazado={desplazado || undefined}>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
         <Link href={INICIO_POR_ROL[rol]} className="mr-auto rounded-xl py-1" aria-label="Inicio">
           <Marca />
@@ -178,40 +179,26 @@ function Encabezado({ rol }: { rol: Rol }) {
   );
 }
 
-/** Barra inferior en celular, al alcance del pulgar. */
+/**
+ * Barra de pestañas en celular, al alcance del pulgar. Su forma depende de la plataforma
+ * (globals.css): cápsula de vidrio flotante en iPhone, barra de Material 3 en Android.
+ */
 function Dock({ rol }: { rol: Rol }) {
   const activo = useActivo(rol);
   const enlaces = NAV[rol];
   return (
-    <nav
-      aria-label="Secciones"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[1000] md:hidden"
-    >
-      <ul
-        className="grid gap-1 rounded-[22px] border border-borde bg-superficie/95 p-1.5 shadow-flota backdrop-blur-md"
-        style={{ gridTemplateColumns: `repeat(${enlaces.length}, minmax(0, 1fr))` }}
-      >
+    <nav aria-label="Secciones" className="barra-pestanas md:hidden">
+      <ul className="barra-pestanas-lista" style={{ gridTemplateColumns: `repeat(${enlaces.length}, minmax(0, 1fr))` }}>
         {enlaces.map(({ href, corto, Icono }) => {
           const es = activo(href);
           return (
             <li key={href}>
-              <Link
-                href={href}
-                aria-current={es ? "page" : undefined}
-                className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition-[color,scale] duration-150 active:scale-95 ${
-                  es ? "text-tinta" : "text-gris"
-                }`}
-              >
-                {es && (
-                  <motion.span
-                    layoutId="dock"
-                    transition={RESORTE}
-                    className="absolute inset-0 rounded-2xl bg-crema-2"
-                    aria-hidden
-                  />
-                )}
-                <Icono className={`relative size-[22px] ${es ? "text-iris" : ""}`} aria-hidden />
-                <span className="relative">{corto}</span>
+              <Link href={href} aria-current={es ? "page" : undefined} className="pestana">
+                {es && <motion.span layoutId="dock" transition={RESORTE} className="pestana-fondo" aria-hidden />}
+                <span className="pestana-icono">
+                  <Icono className="size-[22px]" strokeWidth={es ? 2.4 : 2} aria-hidden />
+                </span>
+                <span className="pestana-texto">{corto}</span>
               </Link>
             </li>
           );

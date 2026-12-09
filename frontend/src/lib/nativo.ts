@@ -72,3 +72,27 @@ export async function enviarNativo<T>(ruta: string, datos: unknown): Promise<T> 
   }
   return r.data as T;
 }
+
+/* ---------- Vibración (@capacitor/haptics) ---------- */
+
+interface PluginVibracion {
+  impact(opciones: { style: "LIGHT" | "MEDIUM" | "HEAVY" }): Promise<void>;
+  notification(opciones: { type: "SUCCESS" | "WARNING" | "ERROR" }): Promise<void>;
+}
+
+const Vibracion = registerPlugin<PluginVibracion>("Haptics");
+
+/**
+ * Vibración corta del sistema, como en las apps nativas. Solo dentro de la app: en el navegador
+ * no hace nada (y en versiones viejas de la app sin el plugin, tampoco).
+ */
+export function vibrar(tipo: "toque" | "ligero" | "exito" | "error" = "toque") {
+  if (!esApp()) return;
+  const p =
+    tipo === "exito"
+      ? Vibracion.notification({ type: "SUCCESS" })
+      : tipo === "error"
+        ? Vibracion.notification({ type: "ERROR" })
+        : Vibracion.impact({ style: tipo === "ligero" ? "LIGHT" : "MEDIUM" });
+  p.catch(() => undefined);
+}

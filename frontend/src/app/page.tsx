@@ -112,7 +112,7 @@ export default function Inicio() {
   return (
     <main className="min-h-dvh overflow-x-clip">
       <RedirigirConSesion />
-      <header className="sticky top-0 z-50 border-b border-borde bg-fondo/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <header className="barra-superior barra-con-linea">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
           <Marca />
           <nav className="flex items-center gap-1" aria-label="Cuenta">

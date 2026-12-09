@@ -11,7 +11,8 @@
     "useLegacyBridge": true
   },
   "ios": {
-    "contentInset": "never"
+    "contentInset": "never",
+    "allowsLinkPreview": false
   },
   "plugins": {
     "SystemBars": {
