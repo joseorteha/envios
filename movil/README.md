@@ -53,15 +53,29 @@ cd android; .\gradlew assembleRelease
 
 ## iPhone
 
-El proyecto de iPhone está en `ios/` y GitHub Actions comprueba que compile en el simulador (en una
-Mac de GitHub, gratis por ser repositorio público). Para instalarla en iPhones de verdad hace falta:
+El proyecto de iPhone está en `ios/`. GitHub Actions lo compila en una Mac de GitHub (gratis por ser
+repositorio público) y publica un **IPA sin firmar** en la versión
+[`app-ios`](https://github.com/joseorteha/envios/releases/tag/app-ios):
 
-1. Una cuenta de [Apple Developer](https://developer.apple.com/programs/) (99 USD al año).
-2. Con ella se agregan al repositorio el certificado y el perfil de distribución, y el flujo sube la
-   app a **TestFlight**, desde donde se instala en cualquier iPhone invitado.
+https://github.com/joseorteha/envios/releases/download/app-ios/toma-y-va.ipa
 
-Mientras tanto, en iPhone se puede usar la web instalada en la pantalla de inicio (Compartir →
-"Agregar a inicio"), con la limitación de que la ubicación se detiene al bloquear el teléfono.
+### Instalarla sin App Store (Apple ID gratuito)
+
+Apple no deja instalar un IPA sin firmar, así que se firma al instalarlo con la cuenta de Apple de
+quien lo instala, usando [Sideloadly](https://sideloadly.io) desde Windows o Mac:
+
+1. En Windows instala **iTunes** e **iCloud** desde el sitio de Apple (no los de Microsoft Store),
+   luego Sideloadly.
+2. Conecta el iPhone por cable y toca **Confiar** en el teléfono.
+3. En Sideloadly arrastra `toma-y-va.ipa`, escribe tu Apple ID y pulsa **Start**. Sideloadly pide la
+   contraseña y el código de verificación de Apple.
+4. En el iPhone: Ajustes → Privacidad y seguridad → **Modo de desarrollador** → activar (se reinicia).
+5. Ajustes → General → **VPN y gestión de dispositivos** → tu Apple ID → **Confiar**.
+
+Límites de la cuenta gratuita: la firma dura **7 días** (después la app no abre y hay que volver a
+instalarla con Sideloadly; los datos se conservan) y caben 3 apps así por iPhone. Con una cuenta de
+[Apple Developer](https://developer.apple.com/programs/) (99 USD al año) la firma dura un año y se
+puede distribuir por TestFlight.
 
 ## Íconos y pantalla de inicio
 
