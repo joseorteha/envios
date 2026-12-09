@@ -1,0 +1,20 @@
+# La app abre en la bienvenida y se puede ir a iniciar sesión, crear cuenta y regresar.
+appId: mx.tomayva.app
+name: Bienvenida y acceso
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Envíos y recolección en Zongolica"
+    timeout: 20000
+- takeScreenshot: bienvenida
+- tapOn: "Iniciar sesión"
+- assertVisible: "Correo electrónico"
+- assertVisible: "Contraseña"
+- takeScreenshot: entrar
+- back
+- assertVisible: "Envíos y recolección en Zongolica"
+- tapOn: "Crear cuenta"
+- assertVisible: "Teléfono"
+- back
+- assertVisible: "Envíos y recolección en Zongolica"

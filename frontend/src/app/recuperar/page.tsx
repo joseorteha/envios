@@ -32,7 +32,7 @@ export default function Recuperar() {
   }
 
   return (
-    <TarjetaAcceso titulo="Recuperar contraseña">
+    <TarjetaAcceso titulo="Recuperar contraseña" atras="/entrar">
       {enviado ? (
         <Aviso tipo="exito">{enviado}</Aviso>
       ) : (
