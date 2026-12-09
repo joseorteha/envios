@@ -114,3 +114,17 @@ export function useAltoVentana() {
     () => 800,
   );
 }
+
+function suscribirDesplazamiento(avisar: () => void) {
+  window.addEventListener("scroll", avisar, { passive: true });
+  return () => window.removeEventListener("scroll", avisar);
+}
+
+/** true cuando la página ya bajó un poco: la barra superior se separa del contenido (como en iOS y Material). */
+export function useDesplazado(): boolean {
+  return useSyncExternalStore(
+    suscribirDesplazamiento,
+    () => window.scrollY > 4,
+    () => false,
+  );
+}

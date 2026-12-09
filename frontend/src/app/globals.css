@@ -507,6 +507,335 @@
   }
 }
 
+/* ============================================================================
+   Barras de la app (arriba y abajo). Estilo base de la web; cada plataforma lo
+   ajusta más abajo.
+   ============================================================================ */
+@layer components {
+  .barra-superior {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    padding-top: env(safe-area-inset-top);
+    border-bottom: 1px solid var(--color-borde);
+    background: rgb(251 247 241 / 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: background-color 200ms ease-out, border-color 200ms ease-out;
+  }
+
+  .barra-pestanas {
+    position: fixed;
+    inset-inline: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    z-index: 1000;
+  }
+  .barra-pestanas-lista {
+    display: grid;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--color-borde);
+    border-radius: 22px;
+    background: rgb(255 255 255 / 0.95);
+    box-shadow: var(--shadow-flota);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .pestana {
+    position: relative;
+    display: flex;
+    min-height: 56px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 16px;
+    color: var(--color-gris);
+    font-size: 11px;
+    font-weight: 700;
+    transition-property: color, scale;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  .pestana:active {
+    scale: 0.95;
+  }
+  .pestana[aria-current] {
+    color: var(--color-tinta);
+  }
+  .pestana-fondo {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: var(--color-crema-2);
+  }
+  .pestana-icono,
+  .pestana-texto {
+    position: relative;
+  }
+  .pestana[aria-current] .pestana-icono {
+    color: var(--color-iris);
+  }
+
+  /* Onda de Material (Android): la agrega componentes/tacto.tsx al tocar. */
+  .onda-capa {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .onda {
+    position: absolute;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.14;
+    transform: scale(0);
+    animation: onda 450ms var(--ease-salida) forwards;
+  }
+  .onda-sale {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+}
+
+@keyframes onda {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* ============================================================================
+   iPhone: guías de Apple (Human Interface Guidelines). Letra del sistema (SF),
+   barra de pestañas flotante de vidrio (Liquid Glass), botones en cápsula,
+   tarjetas sin borde y hojas con esquinas amplias. Los títulos grandes
+   conservan Bricolage, la letra de la marca.
+   ============================================================================ */
+@layer base {
+  [data-plataforma="ios"] {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  [data-plataforma="ios"] h2,
+  [data-plataforma="ios"] h3 {
+    letter-spacing: -0.012em;
+  }
+  [data-plataforma="ios"] input:not([type="checkbox"], [type="radio"], [type="range"]),
+  [data-plataforma="ios"] select,
+  [data-plataforma="ios"] textarea {
+    border-color: transparent;
+    border-radius: 14px;
+  }
+
+  /* Android: Material 3 Expressive. Letra del sistema y campos "rellenos" con línea inferior. */
+  [data-plataforma="android"] {
+    --font-sans: "Google Sans Flex", "Google Sans", Roboto, system-ui, sans-serif;
+  }
+  [data-plataforma="android"] input:not([type="checkbox"], [type="radio"], [type="range"]),
+  [data-plataforma="android"] select,
+  [data-plataforma="android"] textarea {
+    border: 0;
+    border-bottom: 1px solid var(--color-gris);
+    border-radius: 12px 12px 0 0;
+    padding-bottom: 13px;
+  }
+  [data-plataforma="android"] input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible,
+  [data-plataforma="android"] select:focus-visible,
+  [data-plataforma="android"] textarea:focus-visible {
+    border-bottom: 2px solid var(--color-iris);
+    padding-bottom: 12px;
+    background: var(--color-crema-2);
+    box-shadow: none;
+  }
+  [data-plataforma="android"] input[aria-invalid="true"],
+  [data-plataforma="android"] select[aria-invalid="true"],
+  [data-plataforma="android"] textarea[aria-invalid="true"] {
+    border-bottom-color: var(--color-alto);
+  }
+
+  /* En ambas: la marca sigue en los títulos grandes. */
+  [data-plataforma="ios"] h1,
+  [data-plataforma="android"] h1,
+  [data-plataforma] .rotulo {
+    font-family: var(--font-bricolage), system-ui, sans-serif;
+  }
+
+  /* Dentro de la app: tocar y mantener no selecciona texto ni abre menús en botones, barras e imágenes. */
+  [data-app] :is(.btn, .pestana, .barra-superior, .barra-pestanas, img) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+@layer components {
+  /* ---------- iPhone ---------- */
+  [data-plataforma="ios"] .btn {
+    border-radius: 999px;
+    transition-property: background-color, color, border-color, scale, opacity;
+  }
+  [data-plataforma="ios"] .btn:not(:disabled):active {
+    scale: 0.97;
+    opacity: 0.72;
+  }
+  [data-plataforma="ios"] .btn-grande {
+    min-height: 54px;
+  }
+  [data-plataforma="ios"] .hoja {
+    border-color: transparent;
+    border-radius: 26px;
+    box-shadow:
+      0 1px 2px rgb(33 23 53 / 0.04),
+      0 10px 30px -10px rgb(33 23 53 / 0.12);
+  }
+  [data-plataforma="ios"] .aviso {
+    border-radius: 18px;
+  }
+
+  /* Barra superior: vidrio que deja ver el contenido; la línea aparece al desplazar (como en iOS). */
+  [data-plataforma="ios"] .barra-superior {
+    border-bottom: 0.5px solid transparent;
+    background: rgb(251 247 241 / 0.72);
+    backdrop-filter: blur(24px) saturate(1.8);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  }
+  [data-plataforma="ios"] .barra-superior[data-desplazado],
+  [data-plataforma="ios"] .barra-con-linea {
+    border-bottom-color: rgb(33 23 53 / 0.14);
+  }
+  [data-plataforma="ios"] .barra-superior .btn-redondo {
+    background: rgb(255 255 255 / 0.75);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.9),
+      0 1px 4px rgb(33 23 53 / 0.1);
+  }
+
+  /* Barra de pestañas: cápsula flotante de Liquid Glass. */
+  [data-plataforma="ios"] .barra-pestanas {
+    inset-inline: 18px;
+    bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
+  }
+  [data-plataforma="ios"] .barra-pestanas-lista {
+    padding: 4px;
+    border: 0.5px solid rgb(255 255 255 / 0.7);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.58);
+    backdrop-filter: blur(22px) saturate(1.9) brightness(1.04);
+    -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 -1px 0 rgb(33 23 53 / 0.04),
+      0 12px 32px rgb(33 23 53 / 0.16),
+      0 1px 3px rgb(33 23 53 / 0.08);
+  }
+  [data-plataforma="ios"] .pestana {
+    min-height: 54px;
+    gap: 1px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  [data-plataforma="ios"] .pestana[aria-current] {
+    color: var(--color-iris);
+  }
+  [data-plataforma="ios"] .pestana-fondo {
+    border-radius: 999px;
+    background: rgb(33 23 53 / 0.075);
+  }
+
+  /* ---------- Android ---------- */
+  /* Botones en píldora que se vuelven más cuadrados al presionar (Material 3 Expressive). */
+  [data-plataforma="android"] .btn {
+    position: relative;
+    border-radius: 999px;
+    transition-property: background-color, color, border-color, border-radius;
+    transition-duration: 200ms;
+  }
+  [data-plataforma="android"] .btn:not(:disabled):active {
+    scale: 1;
+    border-radius: 14px;
+  }
+  [data-plataforma="android"] .hoja {
+    border-color: transparent;
+    border-radius: 24px;
+    box-shadow:
+      0 1px 2px rgb(33 23 53 / 0.08),
+      0 1px 3px 1px rgb(33 23 53 / 0.05);
+  }
+
+  /* Barra superior sólida que toma el color de superficie al desplazar. */
+  [data-plataforma="android"] .barra-superior {
+    border-bottom-color: transparent;
+    background: var(--color-fondo);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-plataforma="android"] .barra-superior[data-desplazado] {
+    background: var(--color-crema);
+  }
+
+  /* Barra de navegación de Material 3: a lo ancho, con indicador en píldora detrás del icono. */
+  [data-plataforma="android"] .barra-pestanas {
+    inset-inline: 0;
+    bottom: 0;
+  }
+  [data-plataforma="android"] .barra-pestanas-lista {
+    gap: 8px;
+    padding: 0 8px env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+    background: var(--color-crema);
+    box-shadow: 0 -1px 0 rgb(33 23 53 / 0.06);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-plataforma="android"] .pestana {
+    min-height: 72px;
+    justify-content: flex-start;
+    gap: 4px;
+    padding-top: 10px;
+    border-radius: 0;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  [data-plataforma="android"] .pestana:active {
+    scale: 1;
+  }
+  [data-plataforma="android"] .pestana[aria-current] {
+    font-weight: 700;
+  }
+  [data-plataforma="android"] .pestana-icono {
+    display: flex;
+    width: 56px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+  }
+  [data-plataforma="android"] .pestana-fondo {
+    inset: auto;
+    top: 10px;
+    left: calc(50% - 28px);
+    width: 56px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--color-iris-suave);
+  }
+}
+
+@media (width < 40rem) {
+  /* Hojas modales: en iPhone flotan con esquinas amplias; en Android van pegadas abajo con 28 px. */
+  [data-plataforma="ios"] .dialogo {
+    margin: auto 8px 8px;
+    width: calc(100% - 16px);
+    border-radius: 34px;
+  }
+  [data-plataforma="android"] .dialogo {
+    border-radius: 28px 28px 0 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
