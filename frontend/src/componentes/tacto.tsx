@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { manejarAtras, vibrar } from "@/lib/nativo";
@@ -7,6 +8,7 @@ import { INICIO_POR_ROL } from "@/lib/sesion";
 
 /** Pantallas principales: desde aquí "atrás" sale de la app. */
 const RAICES = new Set(["/", "/bienvenida", ...Object.values(INICIO_POR_ROL)]);
+const PADRES = { "/entrar": "/bienvenida", "/registro": "/bienvenida" };
 
 /** Lo que se puede tocar: botones y pestañas de la barra inferior. */
 const TOCABLE = ".btn, .pestana";
@@ -18,6 +20,7 @@ const TOCABLE = ".btn, .pestana";
  * - En la app de Android, el botón "atrás" del sistema (ver manejarAtras).
  */
 export function Tacto() {
+  const router = useRouter();
   useEffect(() => {
     const raiz = document.documentElement;
     // La página ya responde a toques (React ya tomó el control): las pruebas E2E esperan esto.
@@ -61,7 +64,19 @@ export function Tacto() {
       window.addEventListener("pointercancel", soltar);
     }
 
-    const quitarAtras = enApp ? manejarAtras(RAICES) : () => undefined;
+    const quitarAtras = enApp ? manejarAtras(RAICES, PADRES, (ruta) => router.replace(ruta)) : () => undefined;
+
+    // Animación de "empujar" de iOS: solo al avanzar. Al regresar (gesto o botón) y al cambiar
+    // de pestaña la pantalla aparece sin deslizarse, como en las apps nativas.
+    const sinEmpuje = () => {
+      raiz.dataset.sinEmpuje = "";
+    };
+    const alTocar = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.(".pestana")) raiz.dataset.sinEmpuje = "";
+      else delete raiz.dataset.sinEmpuje;
+    };
+    window.addEventListener("popstate", sinEmpuje);
+    document.addEventListener("pointerdown", alTocar, { capture: true, passive: true });
 
     // Safari en iPhone solo aplica :active (el botón que se hunde) si hay un oyente de toque.
     const nada = () => undefined;
@@ -69,10 +84,12 @@ export function Tacto() {
     document.addEventListener("touchstart", nada, { passive: true });
     return () => {
       quitarAtras();
+      window.removeEventListener("popstate", sinEmpuje);
+      document.removeEventListener("pointerdown", alTocar, { capture: true });
       document.removeEventListener("pointerdown", alPresionar);
       document.removeEventListener("touchstart", nada);
     };
-  }, []);
+  }, [router]);
 
   return null;
 }

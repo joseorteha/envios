@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Dialogo } from "@/componentes/dialogo";
 import { PieLista, useListaPaginada } from "@/componentes/lista";
-import { Aviso, Boton, Pestanas, Titulo, Vacio, EsqueletoFilas } from "@/componentes/ui";
+import { Avatar, Aviso, Boton, Pestanas, Titulo, Vacio, EsqueletoFilas } from "@/componentes/ui";
 import { api, ApiError } from "@/lib/api";
 import { formatoFecha } from "@/lib/formato";
 import type { UsuarioAdmin } from "@/lib/tipos";
@@ -88,7 +88,12 @@ export default function Usuarios() {
             <tbody>
               {lista.items.map((u) => (
                 <tr key={u.id}>
-                  <td className="tabla-principal font-bold">{u.nombre_completo}</td>
+                  <td className="tabla-principal font-bold">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Avatar nombre={u.nombre_completo} foto={u.foto_url} className="size-9 text-base" />
+                      {u.nombre_completo}
+                    </span>
+                  </td>
                   <td data-etiqueta="Contacto" className="text-sm md:text-left">
                     <span className="flex flex-col items-end md:items-start">
                       <span className="break-all md:break-normal">{u.email}</span>

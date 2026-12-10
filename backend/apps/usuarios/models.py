@@ -55,6 +55,10 @@ class Usuario(AbstractUser):
         default=EstadoCuenta.ACTIVA,
     )
     actualizado_en = models.DateTimeField(auto_now=True)
+    # Foto de perfil. La subida por el usuario vive en FotoPerfil (bytes aparte para no cargarlos
+    # en cada consulta); aquí solo queda su clave pública. La de Google es la URL que da Google.
+    foto_clave = models.CharField(max_length=32, blank=True, editable=False)
+    foto_google = models.URLField("foto de Google", max_length=500, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["nombre_completo", "telefono"]
@@ -84,6 +88,31 @@ class Usuario(AbstractUser):
     @property
     def cuenta_activa(self):
         return self.is_active and self.estado_cuenta == self.EstadoCuenta.ACTIVA
+
+    @property
+    def foto_url(self):
+        """La foto que subió el usuario; si no hay, la de su cuenta de Google; si tampoco, vacío."""
+        if self.foto_clave:
+            return f"/api/fotos/{self.foto_clave}/"
+        return self.foto_google
+
+
+class FotoPerfil(models.Model):
+    """Foto de perfil subida por el usuario. Se sirve en /api/fotos/<clave>/ (clave aleatoria
+    que cambia con cada foto nueva, así el navegador la puede guardar en caché para siempre)."""
+
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE, related_name="foto")
+    clave = models.CharField(max_length=32, unique=True)
+    tipo = models.CharField(max_length=20)
+    datos = models.BinaryField()
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "foto de perfil"
+        verbose_name_plural = "fotos de perfil"
+
+    def __str__(self):
+        return f"Foto de {self.usuario}"
 
 
 class Bitacora(models.Model):

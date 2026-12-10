@@ -22,8 +22,9 @@ export function TarjetaAcceso({
 }) {
   return (
     <main className="acceso flex min-h-dvh flex-col lg:grid lg:grid-cols-[1fr_minmax(28rem,36rem)]">
-      <nav className="solo-app sticky top-0 z-10 items-center bg-superficie px-2 pt-[env(safe-area-inset-top)]">
-        <Link href={atras} className="btn btn-quieto btn-redondo" aria-label="Regresar">
+      <nav className="acceso-barra solo-app sticky top-0 z-10 items-center bg-superficie px-2 pt-[env(safe-area-inset-top)]">
+        {/* replace: al entrar, la bienvenida y el acceso no quedan detrás en el historial. */}
+        <Link href={atras} replace={atras === "/bienvenida"} className="btn btn-quieto btn-redondo boton-barra" aria-label="Regresar">
           <ChevronLeft className="size-7" strokeWidth={2.25} aria-hidden />
         </Link>
       </nav>

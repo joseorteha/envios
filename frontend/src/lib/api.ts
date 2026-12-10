@@ -106,13 +106,15 @@ interface Opciones {
 export async function api<T>(ruta: string, { metodo = "GET", datos, publica, signal }: Opciones = {}): Promise<T> {
   const hacer = () => {
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (datos !== undefined) headers["Content-Type"] = "application/json";
+    // FormData (archivos): el navegador pone el Content-Type con su separador.
+    const archivo = datos instanceof FormData;
+    if (datos !== undefined && !archivo) headers["Content-Type"] = "application/json";
     const tokens = leerTokens();
     if (!publica && tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
     return fetch(`/api/${ruta.replace(/^\//, "")}`, {
       method: metodo,
       headers,
-      body: datos !== undefined ? JSON.stringify(datos) : undefined,
+      body: archivo ? datos : datos !== undefined ? JSON.stringify(datos) : undefined,
       signal,
       cache: "no-store",
     });

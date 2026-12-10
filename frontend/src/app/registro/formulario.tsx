@@ -43,45 +43,47 @@ export function FormularioRegistro() {
     <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
       <RedirigirConSesion />
       <SelectorRol valor={rol} onCambio={setRol} />
-      <Campo
-        etiqueta="Nombre completo"
-        autoComplete="name"
-        required
-        value={datos.nombre_completo}
-        onChange={cambiar("nombre_completo")}
-        error={error?.campo("nombre_completo")}
-      />
-      <Campo
-        etiqueta="Teléfono"
-        type="tel"
-        autoComplete="tel"
-        inputMode="tel"
-        required
-        value={datos.telefono}
-        onChange={cambiar("telefono")}
-        error={error?.campo("telefono")}
-        ayuda="Lo ve el repartidor o el cliente del pedido para coordinarse."
-      />
-      <Campo
-        etiqueta="Correo electrónico"
-        type="email"
-        autoComplete="email"
-        inputMode="email"
-        required
-        value={datos.email}
-        onChange={cambiar("email")}
-        error={error?.campo("email")}
-      />
-      <Campo
-        etiqueta="Contraseña"
-        type="password"
-        autoComplete="new-password"
-        required
-        value={datos.password}
-        onChange={cambiar("password")}
-        error={error?.campo("password")}
-        ayuda="Al menos 8 caracteres; que no sea solo números ni se parezca a tu nombre."
-      />
+      <div className="grupo">
+        <Campo
+          etiqueta="Nombre completo"
+          autoComplete="name"
+          required
+          value={datos.nombre_completo}
+          onChange={cambiar("nombre_completo")}
+          error={error?.campo("nombre_completo")}
+        />
+        <Campo
+          etiqueta="Teléfono"
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          required
+          value={datos.telefono}
+          onChange={cambiar("telefono")}
+          error={error?.campo("telefono")}
+          ayuda="Lo ve el repartidor o el cliente del pedido para coordinarse."
+        />
+        <Campo
+          etiqueta="Correo electrónico"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          required
+          value={datos.email}
+          onChange={cambiar("email")}
+          error={error?.campo("email")}
+        />
+        <Campo
+          etiqueta="Contraseña"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={datos.password}
+          onChange={cambiar("password")}
+          error={error?.campo("password")}
+          ayuda="Al menos 8 caracteres; que no sea solo números ni se parezca a tu nombre."
+        />
+      </div>
       {error && !Object.keys(error.campos).length && <Aviso tipo="error">{error.message}</Aviso>}
       <Boton type="submit" tamano="grande" cargando={enviando}>
         Crear cuenta

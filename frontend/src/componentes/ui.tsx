@@ -192,7 +192,7 @@ export function Campo({ etiqueta, error, ayuda, multilinea, className = "", ...r
     "aria-describedby": desc,
   } as const;
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
+    <div className={`campo flex flex-col gap-2 ${className}`}>
       <label htmlFor={id}>{etiqueta}</label>
       {multilinea ? (
         <textarea
@@ -263,14 +263,29 @@ export function EstadoBadge({ estado }: { estado: EstadoPedido }) {
   );
 }
 
-export function Avatar({ nombre, className = "" }: { nombre: string; className?: string }) {
+/** Foto de perfil (la subida o la de Google). Sin foto, o si no carga, queda la inicial del nombre. */
+export function Avatar({ nombre, foto, className = "" }: { nombre: string; foto?: string; className?: string }) {
   const inicial = nombre.trim().charAt(0).toUpperCase() || "?";
+  const [fallo, setFallo] = useState<string | null>(null);
+  const conFoto = !!foto && fallo !== foto;
   return (
     <span
       aria-hidden
-      className={`flex size-11 shrink-0 items-center justify-center rounded-full bg-crema-2 text-lg font-extrabold text-tinta ${className}`}
+      className={`avatar flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-crema-2 text-lg font-extrabold text-tinta ${className}`}
     >
-      {inicial}
+      {conFoto ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={foto}
+          alt=""
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onError={() => setFallo(foto)}
+          className="size-full object-cover"
+        />
+      ) : (
+        inicial
+      )}
     </span>
   );
 }
@@ -295,7 +310,7 @@ export function Titulo({
   );
 }
 
-/** Control segmentado: la pastilla clara se desliza a la opción elegida. */
+/** Control segmentado: la pastilla se desliza a la opción elegida. En iPhone es el control de iOS (globals.css). */
 export function Pestanas<T extends string>({
   opciones,
   valor,
@@ -309,11 +324,7 @@ export function Pestanas<T extends string>({
 }) {
   const grupo = useId();
   return (
-    <div
-      role="group"
-      aria-label={etiqueta}
-      className="mb-5 inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-superficie p-1 [scrollbar-width:none]"
-    >
+    <div role="group" aria-label={etiqueta} className="segmentado mb-5">
       {opciones.map((o) => {
         const activa = o.valor === valor;
         return (
@@ -322,15 +333,13 @@ export function Pestanas<T extends string>({
             type="button"
             aria-pressed={activa}
             onClick={() => onCambio(o.valor)}
-            className={`relative min-h-11 shrink-0 cursor-pointer rounded-xl px-4 font-bold transition-colors duration-150 ${
-              activa ? "text-blanco" : "text-gris hover:text-tinta"
-            }`}
+            className="segmentado-opcion"
           >
             {activa && (
               <motion.span
                 layoutId={`pestana-${grupo}`}
                 transition={RESORTE}
-                className="absolute inset-0 rounded-xl bg-tinta"
+                className="segmentado-pastilla"
                 aria-hidden
               />
             )}

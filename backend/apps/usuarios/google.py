@@ -23,6 +23,7 @@ class CredencialInvalida(Exception):
 class IdentidadGoogle:
     email: str
     nombre: str
+    foto: str = ""
 
 
 def clientes_aceptados() -> set[str]:
@@ -42,4 +43,14 @@ def verificar_credencial_google(credencial: str) -> IdentidadGoogle:
         raise CredencialInvalida("Emisor desconocido.")
     if not datos.get("email") or not datos.get("email_verified"):
         raise CredencialInvalida("El correo de Google no está verificado.")
-    return IdentidadGoogle(email=datos["email"].lower(), nombre=datos.get("name") or "")
+    return IdentidadGoogle(
+        email=datos["email"].lower(), nombre=datos.get("name") or "", foto=foto_grande(datos.get("picture") or "")
+    )
+
+
+def foto_grande(url: str) -> str:
+    """Google da la foto a 96 px (sufijo ``=s96-c``); se pide a 256 px para que se vea nítida."""
+    if not url.startswith("https://"):
+        return ""
+    base, _, sufijo = url.rpartition("=")
+    return f"{base}=s256-c" if base and sufijo.startswith("s") else url

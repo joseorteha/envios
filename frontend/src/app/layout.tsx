@@ -39,7 +39,7 @@ export const viewport: Viewport = {
  * portada (que es para la web) se cambia por la bienvenida antes de pintarse.
  */
 const PLATAFORMA = `(function(){try{var d=document.documentElement,c=window.Capacitor,p=c&&c.getPlatform&&c.getPlatform();
-if(p==="ios"||p==="android"){d.dataset.app="";if(location.pathname==="/")location.replace("/bienvenida");}else{var u=navigator.userAgent;
+if(p==="ios"||p==="android"){d.dataset.app="";d.dataset.sinEmpuje="";if(location.pathname==="/")location.replace("/bienvenida");}else{var u=navigator.userAgent;
 p=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(u)?"android":"web";}
 d.dataset.plataforma=p;}catch(e){}})();`;
 

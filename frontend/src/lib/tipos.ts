@@ -18,6 +18,10 @@ export interface Usuario {
   rol: Rol;
   estado_cuenta: EstadoCuenta;
   date_joined: string;
+  /** Foto subida por el usuario, o la de su cuenta de Google; vacío si no tiene. */
+  foto_url: string;
+  /** La foto la subió el usuario (se puede quitar). Solo en los datos propios. */
+  foto_propia?: boolean;
 }
 
 export interface UsuarioAdmin extends Usuario {
@@ -29,6 +33,7 @@ export interface UsuarioPublico {
   id: number;
   nombre_completo: string;
   telefono: string;
+  foto_url?: string;
 }
 
 export interface Punto {
