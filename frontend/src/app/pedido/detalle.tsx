@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Navigation, Phone } from "lucide-react";
+import { ArrowLeft, ChevronLeft, Navigation, Phone } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -36,7 +36,7 @@ function Navegar({ punto }: { punto: Punto }) {
 function Persona({ titulo, persona }: { titulo: string; persona: UsuarioPublico }) {
   return (
     <div className="flex items-center gap-3">
-      <Avatar nombre={persona.nombre_completo} />
+      <Avatar nombre={persona.nombre_completo} foto={persona.foto_url} />
       <div className="min-w-0 flex-1">
         <p className="text-sm text-gris">{titulo}</p>
         <p className="truncate font-bold">{persona.nombre_completo}</p>
@@ -229,13 +229,10 @@ export function DetallePedido() {
           buscando={p.estado === "pendiente"}
           className="h-full lg:rounded-[var(--radius-tarjeta)]"
         />
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3">
-          <Link
-            href={volver}
-            aria-label="Volver"
-            className="btn btn-redondo pointer-events-auto bg-superficie text-tinta shadow-flota"
-          >
-            <ArrowLeft className="size-5" aria-hidden />
+        <div className="mapa-controles pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3">
+          <Link href={volver} aria-label="Volver" className="btn btn-redondo vidrio boton-barra pointer-events-auto text-tinta">
+            <ArrowLeft className="size-5 ios-app:hidden" aria-hidden />
+            <ChevronLeft className="hidden size-7 ios-app:block" strokeWidth={2.25} aria-hidden />
           </Link>
           {conSeguimiento && !esRepartidor && (
             <div className="pointer-events-auto min-w-0">
@@ -250,7 +247,7 @@ export function DetallePedido() {
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: bajada, opacity: 1 }}
         transition={RESORTE}
-        className="relative z-10 -mt-[calc(32dvh+28px)] flex flex-col gap-5 rounded-t-[var(--radius-hoja)] bg-superficie px-5 pt-1 lg:mt-0 lg:rounded-[var(--radius-tarjeta)] lg:px-8 lg:pt-8"
+        className="hoja-pedido relative z-10 -mt-[calc(32dvh+28px)] flex flex-col gap-5 rounded-t-[var(--radius-hoja)] bg-superficie px-5 pt-1 lg:mt-0 lg:rounded-[var(--radius-tarjeta)] lg:px-8 lg:pt-8"
       >
         <motion.button
           type="button"

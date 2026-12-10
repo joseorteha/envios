@@ -63,10 +63,12 @@ export function Bienvenida() {
           </p>
         </motion.div>
         <motion.div {...entra(0.25)} className="flex flex-col gap-3">
-          <Link href="/entrar" className="btn btn-marca btn-grande">
+          <Link href="/entrar"
+            replace className="btn btn-marca btn-grande">
             Iniciar sesión
           </Link>
-          <Link href="/registro" className="btn btn-grande bg-blanco/10 text-blanco">
+          <Link href="/registro"
+            replace className="btn btn-grande vidrio-oscuro bg-blanco/10 text-blanco">
             Crear cuenta
           </Link>
         </motion.div>

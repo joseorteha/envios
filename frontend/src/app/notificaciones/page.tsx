@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { Bell, ChevronRight, Package } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -54,8 +54,9 @@ export default function Notificaciones() {
           {lista.items.map((n) => {
             const contenido = (
               <>
-                <span aria-hidden className="mt-2 flex size-2.5 shrink-0">
-                  {!n.leida && <PuntoVivo />}
+                {/* Ícono en cuadro de color, como las filas de Ajustes: iris si es nueva, gris si ya se leyó. */}
+                <span aria-hidden className={`icono-fila mt-0.5 ${n.leida ? "bg-gris-2" : "bg-iris"}`}>
+                  {n.pedido_id ? <Package className="size-[18px]" /> : <Bell className="size-[18px]" />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className={`break-words ${n.leida ? "text-gris" : "font-bold"}`}>
@@ -64,7 +65,8 @@ export default function Notificaciones() {
                   </span>
                   <span className="num text-xs text-gris-2">{formatoFechaHora(n.creada_en)}</span>
                 </span>
-                {n.pedido_id && <ChevronRight className="mt-1 size-5 shrink-0 text-gris" aria-hidden />}
+                {!n.leida && <PuntoVivo className="mt-2" />}
+                {n.pedido_id && <ChevronRight className="mt-1 size-5 shrink-0 text-gris-2" aria-hidden />}
               </>
             );
             return (
@@ -73,7 +75,7 @@ export default function Notificaciones() {
                   <Link
                     href={`/pedido?id=${n.pedido_id}`}
                     onClick={() => marcarLeida(n)}
-                    className="flex gap-4 p-5 transition-colors duration-150 hover:bg-fondo"
+                    className="flex gap-3.5 px-4 py-4 transition-colors duration-150 hover:bg-fondo active:bg-crema"
                   >
                     {contenido}
                   </Link>
@@ -81,7 +83,7 @@ export default function Notificaciones() {
                   <button
                     type="button"
                     onClick={() => marcarLeida(n)}
-                    className="flex w-full cursor-pointer gap-4 p-5 text-left transition-colors duration-150 hover:bg-fondo"
+                    className="flex w-full cursor-pointer gap-3.5 px-4 py-4 text-left transition-colors duration-150 hover:bg-fondo active:bg-crema"
                   >
                     {contenido}
                   </button>
