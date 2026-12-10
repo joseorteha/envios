@@ -18,8 +18,16 @@ class UsuarioSerializer(serializers.ModelSerializer):
             "rol",
             "estado_cuenta",
             "date_joined",
+            "foto_url",
+            "foto_propia",
         ]
         read_only_fields = ["id", "email", "rol", "estado_cuenta", "date_joined"]
+
+    foto_url = serializers.CharField(read_only=True)
+    foto_propia = serializers.SerializerMethodField(help_text="Si la foto la subió el usuario (se puede quitar).")
+
+    def get_foto_propia(self, obj) -> bool:
+        return bool(obj.foto_clave)
 
 
 class UsuarioPublicoSerializer(serializers.ModelSerializer):
@@ -27,7 +35,13 @@ class UsuarioPublicoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Usuario
-        fields = ["id", "nombre_completo", "telefono"]
+        fields = ["id", "nombre_completo", "telefono", "foto_url"]
+
+    foto_url = serializers.CharField(read_only=True)
+
+
+class FotoSerializer(serializers.Serializer):
+    foto = serializers.FileField()
 
 
 ROLES_REGISTRO = [
@@ -133,8 +147,11 @@ class UsuarioAdminSerializer(serializers.ModelSerializer):
             "is_active",
             "date_joined",
             "last_login",
+            "foto_url",
         ]
         read_only_fields = fields
+
+    foto_url = serializers.CharField(read_only=True)
 
 
 class MotivoSerializer(serializers.Serializer):

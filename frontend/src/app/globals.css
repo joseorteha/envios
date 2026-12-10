@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+/* Solo dentro de la app de iPhone (layout.tsx marca <html data-app data-plataforma="ios">). */
+@custom-variant ios-app (&:where([data-app][data-plataforma="ios"] *));
+
 /*
   Toma y Va con la estructura de una app de viajes (mapa de fondo, hoja blanca abajo,
   acción principal en tinta). Colores y letra de la identidad en docs/propuesta FRONT.
@@ -597,6 +600,132 @@
     opacity: 0;
     transition: opacity 300ms ease-out;
   }
+
+  /* Superficie flotante (botones sobre el mapa, avisos). En iPhone es Liquid Glass. */
+  .vidrio {
+    background: var(--color-superficie);
+    box-shadow: var(--shadow-flota);
+  }
+
+  /* Partes de la barra superior que solo usa la app de iPhone. */
+  .barra-atras,
+  .barra-titulo {
+    display: none;
+  }
+
+  /* Control segmentado (Pestanas en ui.tsx). */
+  .segmentado {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--color-superficie);
+  }
+  .segmentado-opcion {
+    position: relative;
+    min-height: 44px;
+    flex-shrink: 0;
+    padding-inline: 16px;
+    border-radius: 12px;
+    font-weight: 700;
+    color: var(--color-gris);
+    cursor: pointer;
+    transition: color 150ms ease-out;
+  }
+  .segmentado-opcion[aria-pressed="true"] {
+    color: var(--color-blanco);
+  }
+  @media (hover: hover) {
+    .segmentado-opcion:not([aria-pressed="true"]):hover {
+      color: var(--color-tinta);
+    }
+  }
+  .segmentado-pastilla {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    background: var(--color-tinta);
+  }
+
+  /* Lista agrupada (va junto con .hoja): filas con ícono en cuadro de color, texto y valor,
+     como Ajustes de iPhone. El separador empieza donde empieza el texto. */
+  .lista {
+    overflow: hidden;
+    padding: 0;
+  }
+  .fila {
+    position: relative;
+    display: flex;
+    min-height: 54px;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    text-align: left;
+  }
+  .fila + .fila::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 60px;
+    right: 0;
+    height: 1px;
+    background: var(--color-borde);
+  }
+  .fila-tocable {
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+  }
+  .fila-tocable:active {
+    background: var(--color-crema);
+  }
+  @media (hover: hover) {
+    .fila-tocable:hover {
+      background: var(--color-fondo);
+    }
+  }
+  .icono-fila {
+    display: flex;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--color-blanco);
+  }
+  .fila-texto {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-weight: 600;
+  }
+  .fila-valor {
+    min-width: 0;
+    max-width: 60%;
+    overflow: hidden;
+    color: var(--color-gris);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Título de sección encima de una lista o tarjeta. */
+  .seccion-titulo {
+    padding-inline: 16px;
+    color: var(--color-gris);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  /* Grupo de campos de un formulario. En la app de iPhone se vuelve una lista agrupada. */
+  .grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
 }
 
 @keyframes onda {
@@ -614,6 +743,40 @@
 @layer base {
   [data-plataforma="ios"] {
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+
+    /* Liquid Glass (iOS 26). Valores de Framework7 v9 (framework7io/framework7, tema iOS 26),
+       con las sombras teñidas de tinta para que combinen con el papel crudo. */
+    --vidrio-fondo: rgb(255 255 255 / 0.66);
+    --vidrio-filtro: blur(16px) saturate(180%);
+    --vidrio-sombra:
+      inset -1px -1px 0 -0.5px rgb(255 255 255 / 1),
+      inset 1px 1px 0 -0.5px rgb(255 255 255 / 1),
+      inset 3px 3px 10px -3px rgb(33 23 53 / 0.1),
+      inset -3px -3px 10px -3px rgb(33 23 53 / 0.1),
+      inset 0 0 5px 1px rgb(255 255 255 / 0.9),
+      inset 0 0 0 0.5px rgb(33 23 53 / 0.16),
+      inset 0 0 24px 0 rgb(33 23 53 / 0.05),
+      0 0 25px 0 rgb(33 23 53 / 0.14);
+    /* Lente que crece bajo el dedo (pestaña o segmento presionado). */
+    --vidrio-sombra-lente:
+      inset -3px -3px 0 -3.5px rgb(255 255 255 / 1),
+      inset 3px 3px 0 -3.5px rgb(255 255 255 / 1),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.5),
+      inset 3px 3px 10px -2px rgb(33 23 53 / 0.08),
+      inset -3px -3px 10px -2px rgb(33 23 53 / 0.08),
+      inset 0 0 5px 1px rgb(255 255 255 / 0.9);
+    /* Vidrio oscuro: chips y botones sobre fondos de tinta o mapas. */
+    --vidrio-oscuro-fondo: rgb(33 23 53 / 0.62);
+    --vidrio-oscuro-sombra:
+      inset -2px -2px 0.5px -2.5px rgb(255 255 255 / 0.4),
+      inset 3px 3px 0.5px -3.5px rgb(255 255 255 / 0.4),
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      inset 0 0 10px 0 rgb(255 255 255 / 0.07),
+      0 0 25px 0 rgb(33 23 53 / 0.2);
+    /* Resorte con rebote leve, como la respuesta del vidrio al tocar. */
+    --resorte-vidrio: cubic-bezier(0.3, 1.5, 0.5, 1);
+    /* Separador de listas de iOS. */
+    --separador: rgb(60 60 67 / 0.2);
   }
   [data-plataforma="ios"] h2,
   [data-plataforma="ios"] h3 {
@@ -691,56 +854,181 @@
     border-radius: 18px;
   }
 
-  /* Barra superior: vidrio que deja ver el contenido; la línea aparece al desplazar (como en iOS). */
+  /* Material Liquid Glass. */
+  [data-plataforma="ios"] .vidrio {
+    background: var(--vidrio-fondo);
+    -webkit-backdrop-filter: var(--vidrio-filtro);
+    backdrop-filter: var(--vidrio-filtro);
+    box-shadow: var(--vidrio-sombra);
+  }
+  /* El vidrio que se toca crece un poco y rebota, en lugar de hundirse. */
+  [data-plataforma="ios"] .vidrio:is(a, button) {
+    transition:
+      scale 350ms var(--resorte-vidrio),
+      background-color 200ms ease-out;
+  }
+  [data-plataforma="ios"] .vidrio:is(a, button):not(:disabled):active {
+    scale: 1.08;
+    opacity: 1;
+    background: rgb(255 255 255 / 0.85);
+  }
+
+  /* Botón secundario: vidrio claro (estilo .glass de iOS 26). */
+  [data-plataforma="ios"] .btn-secundario {
+    background: rgb(255 255 255 / 0.7);
+    box-shadow: var(--vidrio-sombra);
+  }
+  /* Botón principal: cápsula sólida con el brillo del borde del vidrio. */
+  [data-plataforma="ios"] :is(.btn-primario, .btn-peligro, .btn-marca) {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  }
+
+  /* Barra superior en Safari del iPhone: vidrio; la línea aparece al desplazar. */
   [data-plataforma="ios"] .barra-superior {
     border-bottom: 0.5px solid transparent;
     background: rgb(251 247 241 / 0.72);
-    backdrop-filter: blur(24px) saturate(1.8);
     -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
   }
   [data-plataforma="ios"] .barra-superior[data-desplazado],
   [data-plataforma="ios"] .barra-con-linea {
     border-bottom-color: rgb(33 23 53 / 0.14);
   }
-  [data-plataforma="ios"] .barra-superior .btn-redondo {
-    background: rgb(255 255 255 / 0.75);
-    box-shadow:
-      inset 0 0 0 0.5px rgb(255 255 255 / 0.9),
-      0 1px 4px rgb(33 23 53 / 0.1);
-  }
 
   /* Barra de pestañas: cápsula flotante de Liquid Glass. */
   [data-plataforma="ios"] .barra-pestanas {
-    inset-inline: 18px;
-    bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
+    inset-inline: 20px;
+    bottom: max(12px, calc(env(safe-area-inset-bottom) - 10px));
+  }
+  /* Borde de desplazamiento (scroll edge effect): el contenido se desvanece bajo la barra. */
+  [data-plataforma="ios"] .barra-pestanas::before {
+    content: "";
+    position: fixed;
+    inset: auto 0 0;
+    z-index: -1;
+    height: calc(env(safe-area-inset-bottom) + 96px);
+    pointer-events: none;
+    background: linear-gradient(to top, rgb(251 247 241 / 0.92), rgb(251 247 241 / 0.55) 55%, rgb(251 247 241 / 0));
+    -webkit-mask-image: linear-gradient(to top, #000 60%, transparent);
+    mask-image: linear-gradient(to top, #000 60%, transparent);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
   }
   [data-plataforma="ios"] .barra-pestanas-lista {
+    gap: 0;
     padding: 4px;
-    border: 0.5px solid rgb(255 255 255 / 0.7);
+    border: 0;
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.58);
-    backdrop-filter: blur(22px) saturate(1.9) brightness(1.04);
-    -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.04);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.95),
-      inset 0 -1px 0 rgb(33 23 53 / 0.04),
-      0 12px 32px rgb(33 23 53 / 0.16),
-      0 1px 3px rgb(33 23 53 / 0.08);
+    background: var(--vidrio-fondo);
+    -webkit-backdrop-filter: var(--vidrio-filtro);
+    backdrop-filter: var(--vidrio-filtro);
+    box-shadow: var(--vidrio-sombra);
   }
   [data-plataforma="ios"] .pestana {
-    min-height: 54px;
+    min-height: 56px;
     gap: 1px;
     border-radius: 999px;
+    color: var(--color-tinta);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.01em;
+  }
+  [data-plataforma="ios"] .pestana:active {
+    scale: 1;
   }
   [data-plataforma="ios"] .pestana[aria-current] {
     color: var(--color-iris);
   }
   [data-plataforma="ios"] .pestana-fondo {
     border-radius: 999px;
-    background: rgb(33 23 53 / 0.075);
+    background: rgb(33 23 53 / 0.08);
+    transition:
+      scale 350ms var(--resorte-vidrio),
+      background-color 200ms ease-out,
+      box-shadow 200ms ease-out;
+  }
+  /* Al tocar, la pastilla se vuelve una lente de vidrio que crece (iOS 26). */
+  [data-plataforma="ios"] .pestana:active .pestana-fondo {
+    scale: 1.14;
+    background: rgb(255 255 255 / 0.55);
+    box-shadow: var(--vidrio-sombra-lente);
+  }
+
+  /* Control segmentado de iOS: riel gris y pastilla blanca que se desliza. */
+  [data-plataforma="ios"] .segmentado {
+    display: flex;
+    width: 100%;
+    gap: 0;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgb(33 23 53 / 0.07);
+  }
+  [data-plataforma="ios"] .segmentado-opcion {
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding-inline: 10px;
+    border-radius: 999px;
+    color: var(--color-tinta);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  [data-plataforma="ios"] .segmentado-opcion[aria-pressed="true"] {
+    color: var(--color-tinta);
+    font-weight: 600;
+  }
+  [data-plataforma="ios"] .segmentado-pastilla {
+    border-radius: 999px;
+    background: var(--color-superficie);
+    box-shadow:
+      0 3px 8px rgb(33 23 53 / 0.12),
+      0 3px 1px rgb(33 23 53 / 0.04),
+      var(--vidrio-sombra-lente);
+    transition: scale 350ms var(--resorte-vidrio);
+  }
+  [data-plataforma="ios"] .segmentado-opcion:active .segmentado-pastilla {
+    scale: 1.06;
+  }
+
+  /* Listas: separador fino de iOS y texto de 17 pt. */
+  [data-plataforma="ios"] .fila {
+    font-size: 17px;
+  }
+  [data-plataforma="ios"] .fila + .fila::before {
+    height: 0.5px;
+    background: var(--separador);
+  }
+  [data-plataforma="ios"] .fila-texto {
+    font-weight: 400;
+  }
+
+  /* Hojas modales y avisos: vidrio. */
+  [data-plataforma="ios"] .dialogo {
+    background: rgb(255 255 255 / 0.8);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: var(--vidrio-sombra);
+  }
+  [data-plataforma="ios"] .dialogo::backdrop {
+    background: rgb(33 23 53 / 0.25);
+  }
+
+  /* Controles del mapa: cápsula de vidrio. */
+  [data-plataforma="ios"] .leaflet-bar {
+    border-radius: 999px !important;
+    background: var(--vidrio-fondo);
+    -webkit-backdrop-filter: var(--vidrio-filtro);
+    backdrop-filter: var(--vidrio-filtro);
+    box-shadow: var(--vidrio-sombra) !important;
+  }
+  [data-plataforma="ios"] .leaflet-bar a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    background: transparent !important;
+    border-bottom-color: var(--separador) !important;
   }
 
   /* ---------- Android ---------- */
@@ -857,6 +1145,275 @@
   margin-top: 0;
   border-radius: 0;
   padding-top: 0.5rem;
+}
+
+/* ============================================================================
+   App de iPhone (iOS 26). Barra de navegación transparente con botones de
+   vidrio y borde de desplazamiento; el título grande pasa a la barra al
+   desplazar; formularios como listas agrupadas; letra del sistema en títulos.
+   Va fuera de @layer para ganarle a las utilidades de cada pantalla.
+   ============================================================================ */
+[data-app][data-plataforma="ios"] .barra-superior {
+  border-bottom: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Borde de desplazamiento: el contenido se difumina y se desvanece al pasar bajo la barra. */
+[data-app][data-plataforma="ios"] .barra-superior::before,
+[data-app][data-plataforma="ios"] .barra-superior::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-app][data-plataforma="ios"] .barra-superior::before {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(55% + env(safe-area-inset-top)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(55% + env(safe-area-inset-top)), transparent);
+}
+[data-app][data-plataforma="ios"] .barra-superior::after {
+  background: linear-gradient(
+    to bottom,
+    var(--color-fondo) env(safe-area-inset-top),
+    rgb(251 247 241 / 0.8) calc(env(safe-area-inset-top) + 30px),
+    rgb(251 247 241 / 0)
+  );
+}
+[data-app][data-plataforma="ios"] .barra-superior[data-sin-barra] {
+  display: none;
+}
+[data-app][data-plataforma="ios"] .barra-fila {
+  position: relative;
+  height: 58px;
+}
+[data-app][data-plataforma="ios"] :is(.barra-marca, .barra-salir) {
+  display: none;
+}
+[data-app][data-plataforma="ios"] .barra-atras {
+  display: flex;
+}
+/* Los botones de la derecha comparten una sola cápsula de vidrio. */
+[data-app][data-plataforma="ios"] .barra-acciones {
+  margin-left: auto;
+  gap: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--vidrio-fondo);
+  -webkit-backdrop-filter: var(--vidrio-filtro);
+  backdrop-filter: var(--vidrio-filtro);
+  box-shadow: var(--vidrio-sombra);
+}
+[data-app][data-plataforma="ios"] .barra-acciones > :is(a, button) {
+  width: 46px;
+  height: 44px;
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+[data-app][data-plataforma="ios"] .barra-acciones .avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  background: var(--color-iris);
+  color: var(--color-blanco);
+}
+[data-app][data-plataforma="ios"] .barra-titulo {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: calc(100% - 228px);
+  overflow: hidden;
+  translate: -50% -40%;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 200ms ease-out,
+    translate 250ms var(--ease-salida);
+  pointer-events: none;
+}
+[data-app][data-plataforma="ios"] .barra-superior[data-titulo-visible] .barra-titulo {
+  opacity: 1;
+  translate: -50% -50%;
+}
+
+/* Botón circular de vidrio de las barras (regresar). */
+[data-app][data-plataforma="ios"] .boton-barra {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--color-tinta);
+  background: var(--vidrio-fondo);
+  -webkit-backdrop-filter: var(--vidrio-filtro);
+  backdrop-filter: var(--vidrio-filtro);
+  box-shadow: var(--vidrio-sombra);
+  transition: scale 350ms var(--resorte-vidrio);
+}
+[data-app][data-plataforma="ios"] .boton-barra:active {
+  scale: 1.1;
+  opacity: 1;
+}
+
+/* Títulos grandes con la letra del sistema (Large Title de iOS: 34 pt, negrita). */
+[data-app][data-plataforma="ios"] :is(.vista, .acceso) h1 {
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.011em;
+  font-variation-settings: normal;
+}
+[data-app][data-plataforma="ios"] :is(.vista, .acceso) :is(h2, h3):not(.seccion-titulo) {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+
+/* Formularios como listas agrupadas (Ajustes de iOS): filas con etiqueta pequeña y separadores. */
+[data-app][data-plataforma="ios"] .grupo {
+  gap: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--color-superficie);
+  box-shadow:
+    0 1px 2px rgb(33 23 53 / 0.04),
+    0 10px 30px -12px rgb(33 23 53 / 0.12);
+}
+[data-app][data-plataforma="ios"] .grupo > .campo {
+  position: relative;
+  gap: 1px;
+  padding: 11px 18px 10px;
+}
+[data-app][data-plataforma="ios"] .grupo > .campo + .campo::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 0;
+  height: 0.5px;
+  background: var(--separador);
+}
+[data-app][data-plataforma="ios"] .grupo > .campo > label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-gris);
+  transition: color 150ms ease-out;
+}
+[data-app][data-plataforma="ios"] .grupo > .campo:focus-within > label {
+  color: var(--color-iris);
+}
+[data-app][data-plataforma="ios"] .grupo :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 17px;
+  box-shadow: none;
+}
+[data-app][data-plataforma="ios"] .grupo input.pr-14 {
+  padding-right: 44px;
+}
+[data-app][data-plataforma="ios"] .grupo .campo .relative > button {
+  right: -10px;
+}
+/* La tarjeta del formulario se disuelve: queda el título de sección y el grupo blanco. */
+[data-app][data-plataforma="ios"] .tarjeta-form {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-app][data-plataforma="ios"] .tarjeta-form > .seccion-titulo {
+  margin-bottom: -8px;
+}
+
+/* Acceso (entrar, registro…): fondo de papel para que destaque el grupo blanco. */
+[data-app][data-plataforma="ios"] :is(.acceso, .acceso-hoja, .acceso-barra) {
+  background: var(--color-fondo);
+}
+[data-app][data-plataforma="ios"] .acceso-barra {
+  padding: calc(env(safe-area-inset-top) + 6px) 16px 6px;
+}
+
+/* Perfil: cabecera centrada, como la de la cuenta en Ajustes. */
+[data-app][data-plataforma="ios"] .perfil-cabecera {
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+[data-app][data-plataforma="ios"] .perfil-cabecera .avatar {
+  width: 88px;
+  height: 88px;
+  font-size: 40px;
+  background: var(--color-iris);
+  color: var(--color-blanco);
+}
+[data-app][data-plataforma="ios"] .perfil-cabecera > div {
+  width: 100%;
+}
+[data-app][data-plataforma="ios"] .perfil-acciones {
+  justify-content: center;
+}
+
+/* Pedido: el mapa sube hasta la barra de estado y los botones flotan en vidrio. */
+[data-app][data-plataforma="ios"] .mapa-controles {
+  padding-top: calc(env(safe-area-inset-top) + 4px);
+}
+[data-app][data-plataforma="ios"] .mapa-con-hoja .leaflet-top {
+  top: calc(env(safe-area-inset-top) + 56px);
+}
+[data-app][data-plataforma="ios"] .hoja-pedido {
+  border-radius: 38px 38px 0 0;
+  box-shadow: 0 -10px 30px rgb(33 23 53 / 0.1);
+}
+
+/* Pantalla nueva: entra desde la derecha como el "push" de iOS. */
+@keyframes empujar {
+  from {
+    transform: translateX(28%);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+[data-app][data-plataforma="ios"]:not([data-sin-empuje]) .entrada-ios {
+  animation: empujar 420ms cubic-bezier(0.2, 0.9, 0.1, 1);
+}
+
+/* Vidrio en todo iPhone (app y Safari): avisos flotantes y chips sobre el mapa. */
+[data-plataforma="ios"] .aviso-flotante {
+  border-color: transparent;
+  border-radius: 26px;
+  background: var(--vidrio-fondo);
+  -webkit-backdrop-filter: var(--vidrio-filtro);
+  backdrop-filter: var(--vidrio-filtro);
+  box-shadow: var(--vidrio-sombra);
+}
+[data-plataforma="ios"] .chip-mapa {
+  background: var(--vidrio-oscuro-fondo);
+  -webkit-backdrop-filter: var(--vidrio-filtro);
+  backdrop-filter: var(--vidrio-filtro);
+  box-shadow: var(--vidrio-oscuro-sombra);
+}
+[data-plataforma="ios"] .vidrio-oscuro {
+  background: rgb(255 255 255 / 0.12);
+  -webkit-backdrop-filter: var(--vidrio-filtro);
+  backdrop-filter: var(--vidrio-filtro);
+  box-shadow: var(--vidrio-oscuro-sombra);
 }
 
 @media (prefers-reduced-motion: reduce) {

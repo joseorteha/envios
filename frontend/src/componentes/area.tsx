@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  ChevronLeft,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -49,6 +50,44 @@ const NAV: Record<Rol, { href: string; texto: string; corto: string; Icono: Luci
 
 /** Pantallas de una sola tarea: sin barra inferior para que la acción del pie tenga el espacio. */
 const ENFOCADAS = ["/pedido", "/cliente/nuevo"];
+const esEnfocada = (ruta: string) => ENFOCADAS.some((r) => ruta === r || ruta.startsWith(`${r}/`));
+
+/**
+ * Título grande de la pantalla (el h1 de `.vista`). Cuando se va bajo la barra superior,
+ * la barra lo muestra pequeño y centrado, como en iOS. Solo se ve en la app de iPhone (globals.css).
+ *
+ * Next deja en la página, ocultas, las pantallas ya visitadas (cacheComponents): por eso el h1 se
+ * busca en el `.vista` hermano de esta barra y no en todo el documento.
+ */
+function useTituloEnBarra(barra: React.RefObject<HTMLElement | null>) {
+  const pathname = usePathname();
+  const [estado, setEstado] = useState({ ruta: "", texto: "", visible: false });
+  useEffect(() => {
+    let cuadro = 0;
+    // Se busca el h1 en cada revisión: algunas pantallas lo cambian al terminar de cargar.
+    const revisar = () => {
+      cuadro = 0;
+      const vista = barra.current?.nextElementSibling;
+      const h1 = vista?.matches(".vista") ? vista.querySelector<HTMLElement>("h1") : null;
+      const alto = barra.current?.getBoundingClientRect().height ?? 64;
+      const visible = !!h1 && h1.getBoundingClientRect().bottom < alto;
+      const texto = h1?.textContent?.trim() ?? "";
+      setEstado((e) =>
+        e.ruta === pathname && e.visible === visible && e.texto === texto ? e : { ruta: pathname, texto, visible },
+      );
+    };
+    const pedir = () => {
+      if (!cuadro) cuadro = requestAnimationFrame(revisar);
+    };
+    window.addEventListener("scroll", pedir, { passive: true });
+    pedir();
+    return () => {
+      window.removeEventListener("scroll", pedir);
+      cancelAnimationFrame(cuadro);
+    };
+  }, [pathname, barra]);
+  return estado.ruta === pathname ? estado : { texto: "", visible: false };
+}
 
 function Campana() {
   const [total, setTotal] = useState(0);
@@ -121,13 +160,34 @@ function Encabezado({ rol }: { rol: Rol }) {
   const { usuario, salir } = useSesion();
   const activo = useActivo(rol);
   const desplazado = useDesplazado();
+  const pathname = usePathname();
+  const router = useRouter();
+  const barra = useRef<HTMLElement>(null);
+  const titulo = useTituloEnBarra(barra);
+  // En la app de iPhone, las pantallas que no son pestañas llevan botón de regreso (y el gesto de deslizar).
+  const raiz = NAV[rol].some((n) => n.href === pathname) && !esEnfocada(pathname);
+  const regresar = () => (window.history.length > 1 ? router.back() : router.replace(INICIO_POR_ROL[rol]));
 
   return (
-    <header className="barra-superior" data-desplazado={desplazado || undefined}>
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
-        <Link href={INICIO_POR_ROL[rol]} className="mr-auto rounded-xl py-1" aria-label="Inicio">
+    <header
+      ref={barra}
+      className="barra-superior"
+      data-desplazado={desplazado || undefined}
+      data-titulo-visible={titulo.visible || undefined}
+      data-sin-barra={pathname === "/pedido" || undefined}
+    >
+      <div className="barra-fila mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
+        {!raiz && (
+          <button type="button" onClick={regresar} className="barra-atras btn boton-barra" aria-label="Regresar">
+            <ChevronLeft className="size-7" strokeWidth={2.25} aria-hidden />
+          </button>
+        )}
+        <Link href={INICIO_POR_ROL[rol]} className="barra-marca mr-auto rounded-xl py-1" aria-label="Inicio">
           <Marca />
         </Link>
+        <p className="barra-titulo" aria-hidden>
+          {titulo.texto}
+        </p>
         <nav aria-label="Secciones" className="hidden min-w-0 md:block">
           <ul className="flex gap-1 overflow-x-auto">
             {NAV[rol].map(({ href, texto }) => {
@@ -156,19 +216,19 @@ function Encabezado({ rol }: { rol: Rol }) {
             })}
           </ul>
         </nav>
-        <div className="ml-2 flex items-center gap-2">
+        <div className="barra-acciones ml-2 flex items-center gap-2">
           <Campana />
           <Link
             href="/perfil"
-            className="rounded-full transition-transform duration-150 active:scale-95"
+            className="flex items-center justify-center rounded-full transition-transform duration-150 active:scale-95"
             aria-label={`Mi perfil (${usuario?.nombre_completo ?? ""})`}
           >
-            <Avatar nombre={usuario?.nombre_completo ?? ""} />
+            <Avatar nombre={usuario?.nombre_completo ?? ""} foto={usuario?.foto_url} />
           </Link>
           <button
             type="button"
             onClick={salir}
-            className="btn btn-quieto btn-redondo text-gris"
+            className="barra-salir btn btn-quieto btn-redondo text-gris"
             aria-label="Cerrar sesión"
           >
             <LogOut className="size-5" aria-hidden />
@@ -193,7 +253,8 @@ function Dock({ rol }: { rol: Rol }) {
           const es = activo(href);
           return (
             <li key={href}>
-              <Link href={href} aria-current={es ? "page" : undefined} className="pestana">
+              {/* replace: cambiar de pestaña no apila historial (el gesto y el botón "atrás" no vuelven a la pestaña anterior). */}
+              <Link href={href} replace aria-current={es ? "page" : undefined} className="pestana">
                 {es && <motion.span layoutId="dock" transition={RESORTE} className="pestana-fondo" aria-hidden />}
                 <span className="pestana-icono">
                   <Icono className="size-[22px]" strokeWidth={es ? 2.4 : 2} aria-hidden />
@@ -280,13 +341,16 @@ export function Area({ rol, children }: { rol?: Rol; children: React.ReactNode }
   }
   if (usuario.estado_cuenta !== "activa") return <CuentaEnRevision />;
 
-  const enfocada = ENFOCADAS.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+  const enfocada = esEnfocada(pathname);
 
   return (
     <>
       <Encabezado rol={usuario.rol} />
-      <main className={`mx-auto w-full max-w-6xl px-4 pt-6 ${enfocada ? "pb-10" : "pb-36 md:pb-16"}`}>
-        {children}
+      <main className={`vista mx-auto w-full max-w-6xl px-4 pt-6 ${enfocada ? "pb-10" : "pb-36 md:pb-16"}`}>
+        {/* Se vuelve a montar al cambiar de pantalla: en la app de iPhone entra deslizándose (globals.css). */}
+        <div key={pathname} className="entrada-ios">
+          {children}
+        </div>
       </main>
       {!enfocada && <Dock rol={usuario.rol} />}
     </>

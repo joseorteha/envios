@@ -185,11 +185,18 @@ const AppNativa = registerPlugin<PluginApp>("App");
  * (bienvenida o inicio del rol) sale de la app en lugar de volver al inicio de sesión.
  * Devuelve la función para quitar el oyente.
  */
-export function manejarAtras(raices: Set<string>): () => void {
+export function manejarAtras(
+  raices: Set<string>,
+  padres: Record<string, string>,
+  irA: (ruta: string) => void,
+): () => void {
   if (Capacitor.getPlatform() !== "android" || !Capacitor.isPluginAvailable("App")) return () => undefined;
   const oyente = AppNativa.addListener("backButton", ({ canGoBack }) => {
     const hoja = document.querySelector<HTMLDialogElement>("dialog[open]");
+    const padre = padres[location.pathname];
     if (hoja) hoja.close();
+    // Entrar y registro llegan con replace (no dejan historial): "atrás" vuelve a la bienvenida.
+    else if (!canGoBack && padre) irA(padre);
     else if (!canGoBack || raices.has(location.pathname)) AppNativa.exitApp().catch(() => undefined);
     else history.back();
   });

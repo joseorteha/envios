@@ -1,13 +1,19 @@
+import uuid
+
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
+from django.db import transaction
+from django.http import Http404, HttpResponse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.views.decorators.http import require_GET
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,11 +22,12 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from apps.notificaciones.models import notificar
 
 from .google import CredencialInvalida, verificar_credencial_google
-from .models import Bitacora, Usuario
+from .models import Bitacora, FotoPerfil, Usuario
 from .permisos import EsAdministrador
 from .serializers import (
     BitacoraSerializer,
     CambiarPasswordSerializer,
+    FotoSerializer,
     GoogleSerializer,
     MotivoSerializer,
     RecuperarPasswordSerializer,
@@ -105,6 +112,10 @@ class GoogleView(APIView):
                     {"detail": "Tu cuenta fue desactivada. Comunícate con el administrador."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            # La foto de Google se actualiza en cada entrada (se usa si no subió una propia).
+            if identidad.foto and usuario.foto_google != identidad.foto:
+                usuario.foto_google = identidad.foto
+                usuario.save(update_fields=["foto_google", "actualizado_en"])
             return Response(sesion_para(usuario))
 
         telefono = s.validated_data.get("telefono", "").strip()
@@ -120,6 +131,7 @@ class GoogleView(APIView):
             nombre_completo=nombre,
             telefono=telefono,
             rol=rol,
+            foto_google=identidad.foto,
             # Regla 5: el repartidor espera la aprobación del administrador.
             estado_cuenta=Usuario.EstadoCuenta.PENDIENTE
             if rol == Usuario.Rol.REPARTIDOR
@@ -137,6 +149,69 @@ class PerfilView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+FOTO_MAX_BYTES = 2 * 1024 * 1024
+
+
+def tipo_de_imagen(datos: bytes) -> str | None:
+    """Tipo real del archivo según sus primeros bytes (no se confía en el nombre ni en el navegador)."""
+    if datos.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if datos.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if datos[:4] == b"RIFF" and datos[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+class FotoView(APIView):
+    """Foto de perfil propia: POST la sube (campo ``foto``, JPG, PNG o WebP de hasta 2 MB), DELETE la quita."""
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(request={"multipart/form-data": FotoSerializer}, responses={200: UsuarioSerializer})
+    def post(self, request):
+        s = FotoSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        archivo = s.validated_data["foto"]
+        if archivo.size > FOTO_MAX_BYTES:
+            return Response({"foto": ["La foto pesa más de 2 MB."]}, status=status.HTTP_400_BAD_REQUEST)
+        datos = archivo.read()
+        tipo = tipo_de_imagen(datos)
+        if not tipo:
+            return Response({"foto": ["Sube una foto en JPG, PNG o WebP."]}, status=status.HTTP_400_BAD_REQUEST)
+        usuario = request.user
+        clave = uuid.uuid4().hex
+        with transaction.atomic():
+            FotoPerfil.objects.update_or_create(usuario=usuario, defaults={"clave": clave, "tipo": tipo, "datos": datos})
+            usuario.foto_clave = clave
+            usuario.save(update_fields=["foto_clave", "actualizado_en"])
+        return Response(UsuarioSerializer(usuario).data)
+
+    @extend_schema(responses={200: UsuarioSerializer})
+    def delete(self, request):
+        usuario = request.user
+        with transaction.atomic():
+            FotoPerfil.objects.filter(usuario=usuario).delete()
+            usuario.foto_clave = ""
+            usuario.save(update_fields=["foto_clave", "actualizado_en"])
+        return Response(UsuarioSerializer(usuario).data)
+
+
+@require_GET
+def foto_publica(request, clave):
+    """Sirve una foto de perfil. La clave es aleatoria y solo la reciben usuarios con sesión
+    (en sus datos o en los de su pedido), así una etiqueta <img> la puede pedir sin token."""
+    foto = FotoPerfil.objects.filter(clave=clave).only("tipo", "datos").first()
+    if foto is None:
+        raise Http404
+    respuesta = HttpResponse(bytes(foto.datos), content_type=foto.tipo)
+    respuesta["Cache-Control"] = "public, max-age=31536000, immutable"
+    respuesta["X-Content-Type-Options"] = "nosniff"
+    respuesta["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return respuesta
 
 
 class CambiarPasswordView(APIView):

@@ -41,25 +41,27 @@ export function FormularioEntrar() {
 
   return (
     <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
-      <Campo
-        etiqueta="Correo electrónico"
-        type="email"
-        autoComplete="email"
-        inputMode="email"
-        required
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        error={error?.campo("email")}
-      />
-      <Campo
-        etiqueta="Contraseña"
-        type="password"
-        autoComplete="current-password"
-        required
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        error={error?.campo("password")}
-      />
+      <div className="grupo">
+        <Campo
+          etiqueta="Correo electrónico"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={error?.campo("email")}
+        />
+        <Campo
+          etiqueta="Contraseña"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={error?.campo("password")}
+        />
+      </div>
       {mensaje && <Aviso tipo="error">{mensaje}</Aviso>}
       <Boton type="submit" tamano="grande" cargando={enviando}>
         Entrar

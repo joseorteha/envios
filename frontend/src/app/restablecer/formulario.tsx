@@ -55,16 +55,18 @@ export function FormularioRestablecer() {
 
   return (
     <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
-      <Campo
-        etiqueta="Contraseña nueva"
-        type="password"
-        autoComplete="new-password"
-        required
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        error={error?.campo("password")}
-        ayuda="Al menos 8 caracteres."
-      />
+      <div className="grupo">
+        <Campo
+          etiqueta="Contraseña nueva"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={error?.campo("password")}
+          ayuda="Al menos 8 caracteres."
+        />
+      </div>
       {error && !error.campo("password") && <Aviso tipo="error">{error.message}</Aviso>}
       <Boton type="submit" tamano="grande" cargando={enviando}>
         Guardar contraseña

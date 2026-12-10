@@ -38,15 +38,17 @@ export default function Recuperar() {
       ) : (
         <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
           <p className="text-gris">Te enviaremos un enlace a tu correo para crear una contraseña nueva.</p>
-          <Campo
-            etiqueta="Correo electrónico"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={error?.campo("email")}
-          />
+          <div className="grupo">
+            <Campo
+              etiqueta="Correo electrónico"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={error?.campo("email")}
+            />
+          </div>
           {error && !error.campo("email") && <Aviso tipo="error">{error.message}</Aviso>}
           <Boton type="submit" tamano="grande" cargando={enviando}>
             Enviar enlace

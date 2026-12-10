@@ -7,10 +7,11 @@ import Link from "next/link";
 import { ESTADOS, RECORRIDO, TIPOS } from "@/lib/estados";
 import { formatoDinero, formatoFechaHora } from "@/lib/formato";
 import { distanciaM } from "@/lib/geo";
+import { useSesion } from "@/lib/sesion";
 import type { CambioEstado, EstadoPedido, Pedido, PedidoDisponible, Punto } from "@/lib/tipos";
 
 import { ICONO_TIPO } from "./iconos";
-import { ESCALON, EstadoBadge, PIEZA, SALIDA } from "./ui";
+import { Avatar, ESCALON, EstadoBadge, PIEZA, SALIDA } from "./ui";
 
 /* ---------- Ruta A → B (aro → punto lleno, unidos por una línea punteada) ---------- */
 
@@ -78,6 +79,15 @@ export function TarjetaPedido({
 }) {
   const completo = "estado" in pedido;
   const IconoTipo = ICONO_TIPO[pedido.tipo];
+  // Con quién se coordina: el cliente ve a su repartidor y el repartidor al cliente (con su foto).
+  const { usuario } = useSesion();
+  const persona = !completo
+    ? null
+    : usuario?.rol === "cliente"
+      ? pedido.repartidor && { etiqueta: "Tu repartidor", ...pedido.repartidor }
+      : usuario?.rol === "repartidor"
+        ? { etiqueta: "Cliente", ...pedido.cliente }
+        : null;
   const desde = completo ? pedido.zona_origen && pedido.direccion_origen : "";
   const hasta = completo ? pedido.zona_destino && pedido.direccion_destino : "";
   const cuerpo = (
@@ -115,9 +125,19 @@ export function TarjetaPedido({
           </span>
         )}
       </div>
-      <div className="flex items-end justify-between gap-3 border-t border-borde pt-4">
-        <span className="text-sm text-gris">Efectivo al entregar</span>
-        <span className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-3 border-t border-borde pt-4">
+        {persona ? (
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Avatar nombre={persona.nombre_completo} foto={persona.foto_url} className="size-9 text-base" />
+            <span className="min-w-0 leading-tight">
+              <span className="block text-xs text-gris">{persona.etiqueta}</span>
+              <span className="block truncate text-sm font-bold">{persona.nombre_completo}</span>
+            </span>
+          </span>
+        ) : (
+          <span className="text-sm text-gris">Efectivo al entregar</span>
+        )}
+        <span className="flex shrink-0 items-center gap-1">
           <span className="num text-2xl font-bold">{formatoDinero(pedido.costo)}</span>
           {href && (
             <ChevronRight

@@ -61,7 +61,7 @@ export function AvisosProvider({ children }: { children: React.ReactNode }) {
               onDragEnd={(_, info) => {
                 if (Math.abs(info.offset.x) > 80) quitar(a.id);
               }}
-              className="pointer-events-auto relative flex w-full max-w-sm touch-pan-y items-start gap-3 rounded-2xl border border-borde bg-superficie/95 p-3.5 shadow-flota backdrop-blur-md"
+              className="aviso-flotante pointer-events-auto relative flex w-full max-w-sm touch-pan-y items-start gap-3 rounded-2xl border border-borde bg-superficie/95 p-3.5 shadow-flota backdrop-blur-md"
               role="status"
             >
               <span className="relative mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-iris text-blanco">

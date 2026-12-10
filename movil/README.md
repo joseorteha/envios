@@ -59,6 +59,12 @@ repositorio público) y publica un **IPA sin firmar** en la versión
 
 https://github.com/joseorteha/envios/releases/download/app-ios/toma-y-va.ipa
 
+Dentro de la app de iPhone la interfaz sigue a iOS 26 (Liquid Glass): barra de pestañas flotante de
+vidrio, botones de vidrio arriba, título grande que pasa a la barra al desplazar, listas agrupadas
+como Ajustes y la animación de "empujar" al abrir una pantalla. El gesto de deslizar desde el borde
+izquierdo para regresar es el nativo de iOS (`VistaTomaYVa` en `ios/App/App/CapacitorView.swift`).
+Los estilos están en `frontend/src/app/globals.css` (busca `data-app][data-plataforma="ios"`).
+
 ### Instalarla sin App Store (Apple ID gratuito)
 
 Apple no deja instalar un IPA sin firmar, así que se firma al instalarlo con la cuenta de Apple de
