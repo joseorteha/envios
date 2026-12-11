@@ -22,7 +22,7 @@ export function Bienvenida() {
   useBarrasOscuras();
 
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-tinta text-blanco">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden tema-claro bg-tinta text-blanco">
       <RedirigirConSesion />
       {/* Halo iris detrás de la ilustración. */}
       <div
