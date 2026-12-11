@@ -46,7 +46,7 @@ se paga **en efectivo al recibir**, con una tarifa fija que define el administra
 | **Frontend** | Next.js 16 · React 19 · TypeScript | Aplicación web por rol (App Router), instalable como PWA |
 | **Estilos** | Tailwind CSS 4 · Bricolage Grotesque | Identidad visual de Toma y Va (papel, tinta, iris y coral) |
 | **Mapas** | Leaflet · React Leaflet · OpenStreetMap | Selección de puntos, zona de servicio y seguimiento en vivo |
-| **Rutas** | OSRM (routing.openstreetmap.de) | Trazo del recorrido siguiendo las calles |
+| **Rutas** | OSRM (routing.openstreetmap.de) | Motor de rutas gratuito sobre las calles reales de OpenStreetMap: trazo del recorrido, distancia por calles y tiempo estimado de llegada |
 | **Animación** | Motion · anime.js | Transiciones, ilustraciones y elementos que aparecen al hacer scroll |
 | **Backend** | Django 5.2 · Django REST Framework | API REST, reglas de negocio y panel de Django |
 | **Autenticación** | Simple JWT | Tokens de acceso y refresco con rotación y lista negra |

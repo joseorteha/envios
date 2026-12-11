@@ -203,3 +203,26 @@ class PuntoRecorrido(models.Model):
 
     def __str__(self):
         return f"{self.pedido.folio} · {self.registrado_en:%H:%M:%S} · {self.lat}, {self.lng}"
+
+
+class LugarGuardado(models.Model):
+    """Lugar frecuente del cliente (casa, trabajo…) para no marcarlo en el mapa cada vez."""
+
+    MAXIMO_POR_CLIENTE = 10
+
+    cliente = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="lugares")
+    nombre = models.CharField(max_length=40)
+    lat = _lat("latitud")
+    lng = _lng("longitud")
+    direccion = models.CharField("calle y número", max_length=255)
+    zona = models.CharField("colonia o barrio", max_length=120, blank=True)
+    referencias = models.CharField(max_length=255, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "lugar guardado"
+        verbose_name_plural = "lugares guardados"
+        ordering = ["creado_en", "id"]
+
+    def __str__(self):
+        return f"{self.nombre} · {self.direccion}"

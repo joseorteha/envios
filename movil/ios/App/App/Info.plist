@@ -46,6 +46,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Para tomar tu foto de perfil.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para elegir tu foto de perfil de tus fotos.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Para que el cliente vea por dónde va su paquete mientras lo llevas.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

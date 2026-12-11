@@ -30,7 +30,7 @@ function Manzanas() {
       // Una manzana es parque, para que el plano no se vea plano.
       const parque = i === 3 && j === 2;
       piezas.push(
-        <rect key={`${i}-${j}`} x={x} y={y} width={w} height={h} rx="7" fill={parque ? "#dfeedd" : "var(--color-crema-2)"} />,
+        <rect key={`${i}-${j}`} x={x} y={y} width={w} height={h} rx="7" fill={parque ? "var(--color-parque)" : "var(--color-crema-2)"} />,
       );
     }
   }

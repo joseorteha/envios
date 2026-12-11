@@ -11,8 +11,11 @@ interface Props {
   onCerrar: () => void;
   titulo: string;
   texto?: React.ReactNode;
-  /** Si se da, el diálogo pide un motivo obligatorio. */
-  pedirMotivo?: string;
+  /**
+   * Si se da, el diálogo pide un texto obligatorio: un motivo (varias líneas) o, con `corto`,
+   * un dato de una línea como el nombre de un lugar.
+   */
+  pedirMotivo?: string | { etiqueta: string; corto?: boolean; maxLength?: number; placeholder?: string; falta?: string };
   confirmar: string;
   peligro?: boolean;
   onConfirmar: (motivo: string) => Promise<void>;
@@ -32,6 +35,7 @@ export function Dialogo({
   children,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pedir = typeof pedirMotivo === "string" ? { etiqueta: pedirMotivo } : pedirMotivo;
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -49,8 +53,8 @@ export function Dialogo({
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (pedirMotivo && !motivo.trim()) {
-      setError("Escribe el motivo.");
+    if (pedir && !motivo.trim()) {
+      setError(pedir.falta ?? "Escribe el motivo.");
       return;
     }
     setEnviando(true);
@@ -59,7 +63,11 @@ export function Dialogo({
       await onConfirmar(motivo.trim());
       onCerrar();
     } catch (err) {
-      setError(err instanceof ApiError ? (err.campo("motivo") ?? err.message) : "Algo salió mal.");
+      setError(
+        err instanceof ApiError
+          ? (err.campo("motivo") ?? Object.values(err.campos)[0]?.[0] ?? err.message)
+          : "Algo salió mal.",
+      );
     } finally {
       setEnviando(false);
     }
@@ -76,12 +84,13 @@ export function Dialogo({
         <h2 className="text-2xl font-extrabold">{titulo}</h2>
         {texto && <div className="text-gris">{texto}</div>}
         {children}
-        {pedirMotivo && (
+        {pedir && (
           <Campo
-            etiqueta={pedirMotivo}
-            multilinea
+            etiqueta={pedir.etiqueta}
+            multilinea={!pedir.corto}
+            placeholder={pedir.placeholder}
             value={motivo}
-            maxLength={500}
+            maxLength={pedir.maxLength ?? 500}
             onChange={(e) => setMotivo(e.target.value)}
             autoFocus
           />

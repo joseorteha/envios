@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { api, ApiError, guardarTokens, leerTokens } from "./api";
+import { borrarCache } from "./cache";
+import { quitarPush } from "./nativo";
 import type { Rol, Usuario } from "./tipos";
 
 /** Datos extra para crear la cuenta la primera vez que alguien entra con Google. */
@@ -79,6 +81,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
       datos: { email, password },
       publica: true,
     });
+    borrarCache();
     guardarTokens({ access: datos.access, refresh: datos.refresh });
     setCerrada(false);
     setUsuario(datos.usuario);
@@ -92,6 +95,7 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
       publica: true,
     });
     if ("registro_requerido" in datos) return datos;
+    borrarCache();
     guardarTokens({ access: datos.access, refresh: datos.refresh });
     setCerrada(false);
     setUsuario(datos.usuario);
@@ -99,6 +103,8 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const salir = useCallback(async () => {
+    // Antes de borrar la sesión: el teléfono deja de recibir los avisos push de esta cuenta.
+    await quitarPush();
     const tokens = leerTokens();
     if (tokens?.refresh) {
       // Invalida el token de refresco en el servidor; si falla, igual se borra aquí.

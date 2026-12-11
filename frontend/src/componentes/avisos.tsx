@@ -1,14 +1,22 @@
 "use client";
 
-import { Bell, X } from "lucide-react";
+import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
+
+import type { TipoNotificacion } from "@/lib/tipos";
+
+import { tipoAviso } from "./tipos-aviso";
 
 export interface AvisoFlotante {
   titulo: string;
   texto?: string;
   href?: string;
+  /** Ícono y color del aviso (el mismo de la lista de avisos). */
+  tipo?: TipoNotificacion;
+  /** Al tocarlo (p. ej. marcarlo como leído). */
+  alTocar?: () => void;
 }
 
 interface ConId extends AvisoFlotante {
@@ -23,6 +31,15 @@ export function useAvisar() {
 }
 
 const DURA_MS = 6_000;
+
+function IconoAviso({ tipo }: { tipo?: TipoNotificacion }) {
+  const { Icono, color } = tipoAviso({ tipo: tipo ?? "general" });
+  return (
+    <span className={`icono-fila relative mt-0.5 size-9 rounded-[11px] ${color}`}>
+      <Icono className="size-[18px]" aria-hidden />
+    </span>
+  );
+}
 
 export function AvisosProvider({ children }: { children: React.ReactNode }) {
   const [avisos, setAvisos] = useState<ConId[]>([]);
@@ -64,18 +81,23 @@ export function AvisosProvider({ children }: { children: React.ReactNode }) {
               className="aviso-flotante pointer-events-auto relative flex w-full max-w-sm touch-pan-y items-start gap-3 rounded-2xl border border-borde bg-superficie/95 p-3.5 shadow-flota backdrop-blur-md"
               role="status"
             >
-              <span className="relative mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-iris text-blanco">
-                <Bell className="size-[18px]" aria-hidden />
-              </span>
+              <IconoAviso tipo={a.tipo} />
               <div className="min-w-0 flex-1">
                 {a.href ? (
-                  <Link href={a.href} onClick={() => quitar(a.id)} className="block font-bold after:absolute after:inset-0">
+                  <Link
+                    href={a.href}
+                    onClick={() => {
+                      a.alTocar?.();
+                      quitar(a.id);
+                    }}
+                    className="block font-bold after:absolute after:inset-0"
+                  >
                     {a.titulo}
                   </Link>
                 ) : (
                   <p className="font-bold">{a.titulo}</p>
                 )}
-                {a.texto && <p className="text-sm text-gris">{a.texto}</p>}
+                {a.texto && <p className="line-clamp-2 text-sm text-gris">{a.texto}</p>}
               </div>
               <button
                 type="button"

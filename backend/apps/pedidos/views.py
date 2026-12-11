@@ -1,4 +1,8 @@
+from datetime import timedelta
+
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDate
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, serializers, status, viewsets
@@ -12,10 +16,11 @@ from apps.usuarios.permisos import CuentaActiva, EsAdministrador, EsCliente, EsR
 from apps.usuarios.serializers import MotivoSerializer
 
 from . import servicios
-from .models import ESTADOS_FINALES, EstadoPedido, Pago, Pedido, PosicionRepartidor
+from .models import ESTADOS_FINALES, EstadoPedido, LugarGuardado, Pago, Pedido, PosicionRepartidor
 from .serializers import (
     EntregaSerializer,
     HistorialEstadoSerializer,
+    LugarGuardadoSerializer,
     NotaSerializer,
     PagoSerializer,
     PedidoCrearSerializer,
@@ -33,6 +38,28 @@ class SeguimientoSerializer(serializers.Serializer):
 
 def _conflicto(exc):
     return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+
+
+class ResumenRepartidorSerializer(serializers.Serializer):
+    entregas_hoy = serializers.IntegerField()
+    cobrado_hoy = serializers.DecimalField(max_digits=10, decimal_places=2)
+    entregas_total = serializers.IntegerField()
+    por_confirmar = serializers.IntegerField()
+
+
+class DiaCobradoSerializer(serializers.Serializer):
+    fecha = serializers.DateField()
+    entregas = serializers.IntegerField()
+    cobrado = serializers.DecimalField(max_digits=10, decimal_places=2)
+
+
+class CobradoSerializer(serializers.Serializer):
+    dias = DiaCobradoSerializer(many=True, help_text="Del más antiguo a hoy, incluidos los días sin entregas.")
+    entregas = serializers.IntegerField(help_text="Entregas del periodo.")
+    cobrado = serializers.DecimalField(max_digits=10, decimal_places=2, help_text="Efectivo confirmado del periodo.")
+    por_cobrar = serializers.DecimalField(
+        max_digits=10, decimal_places=2, help_text="Entregas con el pago sin confirmar (de cualquier fecha)."
+    )
 
 
 class PedidoViewSet(
@@ -85,6 +112,8 @@ class PedidoViewSet(
         por_accion = {
             "create": [EsCliente],
             "disponibles": [EsRepartidor],
+            "resumen": [EsRepartidor],
+            "cobrado": [EsRepartidor],
             "aceptar": [EsRepartidor],
             "ocultar": [EsRepartidor],
             "avanzar": [EsRepartidor],
@@ -116,6 +145,66 @@ class PedidoViewSet(
         )
         page = self.paginate_queryset(qs)
         return self.get_paginated_response(PedidoDisponibleSerializer(page, many=True).data)
+
+    @extend_schema(responses=ResumenRepartidorSerializer)
+    @action(detail=False, methods=["get"])
+    def resumen(self, request):
+        """Lo del día del repartidor: entregas, efectivo cobrado y cobros que falta confirmar."""
+        entregados = Pedido.objects.filter(repartidor=request.user, estado=EstadoPedido.ENTREGADO)
+        de_hoy = entregados.filter(entregado_en__date=timezone.localdate())
+        cobrado = Pago.objects.filter(pedido__in=de_hoy, estado=Pago.Estado.REALIZADO).aggregate(t=Sum("monto"))["t"]
+        por_confirmar = Pago.objects.filter(pedido__in=entregados, estado=Pago.Estado.PENDIENTE).count()
+        datos = {
+            "entregas_hoy": de_hoy.count(),
+            "cobrado_hoy": cobrado or 0,
+            "entregas_total": entregados.count(),
+            "por_confirmar": por_confirmar,
+        }
+        return Response(ResumenRepartidorSerializer(datos).data)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("dias", int, description="Días hacia atrás contando hoy (1 a 31; 7 por omisión).")],
+        responses=CobradoSerializer,
+    )
+    @action(detail=False, methods=["get"])
+    def cobrado(self, request):
+        """Efectivo del repartidor día por día, según la fecha de entrega (igual que el resumen).
+
+        Es lo que el repartidor recibió de los clientes: la plataforma no calcula comisiones.
+        """
+        try:
+            dias = int(request.query_params.get("dias", 7))
+        except ValueError:
+            dias = 7
+        dias = min(max(dias, 1), 31)
+        hoy = timezone.localdate()
+        desde = hoy - timedelta(days=dias - 1)
+        entregados = Pedido.objects.filter(repartidor=request.user, estado=EstadoPedido.ENTREGADO)
+        filas = (
+            entregados.filter(entregado_en__date__gte=desde)
+            .annotate(dia=TruncDate("entregado_en"))
+            .values("dia")
+            .annotate(
+                entregas=Count("id"),
+                cobrado=Sum("pago__monto", filter=Q(pago__estado=Pago.Estado.REALIZADO)),
+            )
+        )
+        por_dia = {f["dia"]: f for f in filas}
+        lista = []
+        for i in range(dias):
+            fecha = desde + timedelta(days=i)
+            f = por_dia.get(fecha, {})
+            lista.append({"fecha": fecha, "entregas": f.get("entregas", 0), "cobrado": f.get("cobrado") or 0})
+        por_cobrar = Pago.objects.filter(pedido__in=entregados, estado=Pago.Estado.PENDIENTE).aggregate(
+            t=Sum("monto")
+        )["t"]
+        datos = {
+            "dias": lista,
+            "entregas": sum(d["entregas"] for d in lista),
+            "cobrado": sum(d["cobrado"] for d in lista),
+            "por_cobrar": por_cobrar or 0,
+        }
+        return Response(CobradoSerializer(datos).data)
 
     def _ejecutar(self, funcion, *args, **kwargs):
         try:
@@ -315,3 +404,24 @@ class ResumenView(APIView):
                 },
             }
         )
+
+
+class LugarGuardadoViewSet(viewsets.ModelViewSet):
+    """Lugares frecuentes del cliente (casa, trabajo…), para elegirlos al pedir un envío."""
+
+    serializer_class = LugarGuardadoSerializer
+    permission_classes = [EsCliente]
+    pagination_class = None
+    http_method_names = ["get", "post", "patch", "delete"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return LugarGuardado.objects.none()
+        return LugarGuardado.objects.filter(cliente=self.request.user)
+
+    def perform_create(self, serializer):
+        if self.get_queryset().count() >= LugarGuardado.MAXIMO_POR_CLIENTE:
+            raise serializers.ValidationError(
+                {"detail": f"Puedes guardar hasta {LugarGuardado.MAXIMO_POR_CLIENTE} lugares. Borra uno para agregar otro."}
+            )
+        serializer.save(cliente=self.request.user)

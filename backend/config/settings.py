@@ -111,7 +111,11 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # Límite de intentos en registro, inicio de sesión y recuperación (RNF-01).
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"acceso": env("LIMITE_ACCESO", default="10/min")},
+    "DEFAULT_THROTTLE_RATES": {
+        "acceso": env("LIMITE_ACCESO", default="10/min"),
+        # Consultas al administrador desde la pantalla de ayuda.
+        "ayuda": env("LIMITE_AYUDA", default="5/hour"),
+    },
     # Proxies de confianza que reescriben X-Forwarded-For (p. ej. un nginx en producción).
     # Sin definir, el límite se cuenta por la IP que llega a Django: así nadie puede
     # saltárselo inventando ese encabezado (el proxy /api de Next.js lo deja pasar tal cual).
@@ -173,3 +177,23 @@ TARIFA_INICIAL = Decimal(env("TARIFA_INICIAL", default="0"))
 ZONA_CENTRO_LAT = Decimal(env("ZONA_CENTRO_LAT", default="18.666723"))
 ZONA_CENTRO_LNG = Decimal(env("ZONA_CENTRO_LNG", default="-96.998210"))
 ZONA_RADIO_M = env.int("ZONA_RADIO_M", default=2000)
+
+# --- Avisos push a la app de Android (Firebase Cloud Messaging) ---
+# Llave JSON de una cuenta de servicio del proyecto de Firebase, en base64 (base64 -w0 llave.json).
+# Vacío = sin push: los avisos siguen llegando a la campana como siempre.
+FCM_CREDENCIALES = env("FCM_CREDENCIALES", default="")
+
+# --- Monitoreo de errores (Sentry) ---
+# Vacío = apagado. Con la DSN del proyecto de Sentry, los errores del servidor se reportan solos.
+# No se envían datos personales ni el cuerpo de las peticiones (contraseñas, direcciones).
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=env("SENTRY_ENTORNO", default="produccion"),
+        # Sin datos del usuario, sin cuerpos de peticiones y sin variables de la pila.
+        data_collection={"user_info": False, "http_bodies": [], "stack_frame_variables": False},
+        traces_sample_rate=0,
+    )

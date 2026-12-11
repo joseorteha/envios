@@ -5,7 +5,7 @@ from apps.catalogos import geo
 from apps.catalogos.models import ConfiguracionServicio
 from apps.usuarios.serializers import UsuarioPublicoSerializer
 
-from .models import HistorialEstado, Pago, Pedido, PosicionRepartidor, PuntoRecorrido
+from .models import HistorialEstado, LugarGuardado, Pago, Pedido, PosicionRepartidor, PuntoRecorrido
 
 
 class PagoSerializer(serializers.ModelSerializer):
@@ -205,3 +205,38 @@ class EntregaSerializer(serializers.Serializer):
     pago_recibido = serializers.BooleanField(
         help_text="¿El repartidor recibió el pago en efectivo al entregar?"
     )
+
+
+class LugarGuardadoSerializer(serializers.ModelSerializer):
+    """Lugar frecuente del cliente. Debe quedar dentro de la zona de servicio."""
+
+    lat = serializers.FloatField(min_value=-90, max_value=90)
+    lng = serializers.FloatField(min_value=-180, max_value=180)
+
+    class Meta:
+        model = LugarGuardado
+        fields = ["id", "nombre", "lat", "lng", "direccion", "zona", "referencias"]
+        extra_kwargs = {"nombre": {"allow_blank": False}, "direccion": {"allow_blank": False}}
+
+    def validate_nombre(self, value):
+        value = value.strip()
+        cliente = self.context["request"].user
+        repetido = LugarGuardado.objects.filter(cliente=cliente, nombre__iexact=value)
+        if self.instance is not None:
+            repetido = repetido.exclude(pk=self.instance.pk)
+        if repetido.exists():
+            raise serializers.ValidationError("Ya tienes un lugar con ese nombre.")
+        return value
+
+    def validate(self, datos):
+        if "lat" in datos or "lng" in datos:
+            lat = datos.get("lat", self.instance.lat if self.instance else None)
+            lng = datos.get("lng", self.instance.lng if self.instance else None)
+            if lat is None or lng is None:
+                raise serializers.ValidationError({"punto": ["Marca el punto en el mapa."]})
+            if not geo.dentro_de_zona(ConfiguracionServicio.obtener(), lat, lng):
+                raise serializers.ValidationError({"punto": ["Ese punto está fuera de la zona de servicio."]})
+            for campo in ("lat", "lng"):
+                if campo in datos:
+                    datos[campo] = geo.coordenada(datos[campo])
+        return datos
