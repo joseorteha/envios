@@ -5,8 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 
 import { ESTADOS, RECORRIDO, TIPOS } from "@/lib/estados";
-import { formatoDinero, formatoFechaHora } from "@/lib/formato";
+import { formatoDinero, formatoDistancia, formatoFechaHora } from "@/lib/formato";
 import { distanciaM } from "@/lib/geo";
+import { useDistanciaCalles, useLlegada } from "@/lib/ruta";
+import { sembrarPedido } from "@/lib/cache";
 import { useSesion } from "@/lib/sesion";
 import type { CambioEstado, EstadoPedido, Pedido, PedidoDisponible, Punto } from "@/lib/tipos";
 
@@ -61,8 +63,39 @@ function lugar(zona: string, direccion: string) {
   return zona || direccion;
 }
 
-function formatoDistancia(m: number) {
-  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+/** Distancia del recorrido por calles (OSRM). Mientras llega, la distancia en línea recta. */
+function DistanciaRecorrido({ origen, destino }: { origen: Punto; destino: Punto }) {
+  const calles = useDistanciaCalles(origen, destino);
+  return (
+    <span className="num rounded-full bg-crema px-2.5 py-1 font-semibold text-tinta">
+      ≈{" "}
+      {calles
+        ? `${formatoDistancia(calles.metros)} por calles`
+        : `${formatoDistancia(distanciaM(origen, destino))} entre puntos`}
+    </span>
+  );
+}
+
+/* ---------- Avance en tramos ---------- */
+
+/**
+ * Cuatro tramos (lo toman, va por él, va en camino, llega), como en las apps de comida: los hechos
+ * llenos y el actual se va llenando. No se muestra si el pedido ya terminó.
+ */
+export function MiniProgreso({ estado, oscuro = false }: { estado: EstadoPedido; oscuro?: boolean }) {
+  if (estado === "entregado" || estado === "cancelado") return null;
+  const paso = RECORRIDO.indexOf(estado);
+  const lleno = oscuro ? "bg-coral" : "bg-iris";
+  return (
+    <span className="flex gap-1.5" aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className={`relative h-1 flex-1 overflow-hidden rounded-full ${oscuro ? "bg-blanco/20" : "bg-borde"}`}>
+          {i < paso && <span className={`absolute inset-0 ${lleno}`} />}
+          {i === paso && <span className={`tramo-vivo absolute inset-0 ${lleno}`} />}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /* ---------- Tarjeta de pedido (listas) ---------- */
@@ -100,6 +133,7 @@ export function TarjetaPedido({
         )}
         <span className="num text-xs text-gris">{pedido.folio}</span>
       </div>
+      {completo && <MiniProgreso estado={pedido.estado} />}
       {completo ? (
         <Ruta
           desde={{ titulo: lugar(pedido.zona_origen, pedido.direccion_origen), detalle: desde || undefined }}
@@ -119,11 +153,7 @@ export function TarjetaPedido({
             <span className="font-semibold text-tinta">{TIPOS[pedido.tipo]}</span> · {pedido.descripcion_paquete}
           </span>
         </span>
-        {!completo && (
-          <span className="num rounded-full bg-crema px-2.5 py-1 font-semibold text-tinta">
-            ≈ {formatoDistancia(distanciaM(pedido.origen, pedido.destino))} entre puntos
-          </span>
-        )}
+        {!completo && <DistanciaRecorrido origen={pedido.origen} destino={pedido.destino} />}
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-borde pt-4">
         {persona ? (
@@ -155,6 +185,8 @@ export function TarjetaPedido({
       {href ? (
         <Link
           href={href}
+          // Abre al instante: el detalle ya tiene lo que muestra la tarjeta.
+          onClick={() => completo && sembrarPedido(pedido)}
           aria-label={`Pedido ${pedido.folio}`}
           className="group block transition-[background-color,scale] duration-150 hover:bg-fondo active:scale-[0.98]"
         >
@@ -337,8 +369,9 @@ const AVANCE: Record<EstadoPedido, number> = {
 };
 
 /**
- * Barra A → B con el repartidor encima. En camino, el avance sale de la distancia real
- * que le falta para llegar a B (si hay posición); si no, se queda a la mitad.
+ * Barra A → B con el repartidor encima. En camino, el avance sale de lo que le falta por
+ * calles hasta B sobre el recorrido completo (OSRM); sin ruta, en línea recta; sin
+ * posición, se queda a la mitad.
  */
 export function ProgresoRuta({
   estado,
@@ -351,11 +384,15 @@ export function ProgresoRuta({
   destino: Punto;
   posicion: Punto | null;
 }) {
+  const enCamino = estado === "en_camino" && !!posicion;
+  const recorrido = useDistanciaCalles(origen, destino, enCamino);
+  const restante = useLlegada(enCamino ? posicion : null, destino);
   if (estado === "cancelado") return null;
   let avance = AVANCE[estado];
-  if (estado === "en_camino" && posicion) {
-    const total = distanciaM(origen, destino);
-    const falta = distanciaM(posicion, destino);
+  if (enCamino && posicion) {
+    const porCalles = !!recorrido && !!restante;
+    const total = porCalles ? recorrido.metros : distanciaM(origen, destino);
+    const falta = porCalles ? restante.metros : distanciaM(posicion, destino);
     if (total > 0) avance = Math.min(Math.max(1 - falta / total, 0.2), 0.95);
   }
   const moviendo = estado === "en_recoleccion" || estado === "en_camino";
