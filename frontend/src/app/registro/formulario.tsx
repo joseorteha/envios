@@ -88,6 +88,17 @@ export function FormularioRegistro() {
       <Boton type="submit" tamano="grande" cargando={enviando}>
         Crear cuenta
       </Boton>
+      <p className="text-center text-sm text-gris">
+        Al crear tu cuenta aceptas los{" "}
+        <Link href="/terminos" className="enlace">
+          Términos de uso
+        </Link>{" "}
+        y el{" "}
+        <Link href="/privacidad" className="enlace">
+          uso de tus datos
+        </Link>
+        .
+      </p>
       <p className="pt-2 text-center text-gris">
         ¿Ya tienes cuenta?{" "}
         <Link href="/entrar" className="enlace">
