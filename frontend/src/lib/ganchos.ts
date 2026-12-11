@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { api, ApiError } from "./api";
+import { guardarCache, leerCache } from "./cache";
 
 /** Ejecuta `fn` cada `ms` mientras la pestaña está visible (y al volver a ella). */
 export function useIntervalo(fn: () => void, ms: number | null) {
@@ -55,11 +56,12 @@ export function useConsulta<T>(ruta: string | null, sondeoMs: number | null = nu
     async (r: string): Promise<(prev: Estado) => Estado> => {
       try {
         const datos = await api<T>(r);
+        guardarCache(r, datos);
         return () => ({ ruta: r, datos, error: null });
       } catch (e) {
         const error = e instanceof ApiError ? e : new ApiError(0, "Algo salió mal. Intenta de nuevo.");
-        // Si falla una recarga se conservan los datos que ya había.
-        return (prev) => ({ ruta: r, datos: prev.ruta === r ? prev.datos : undefined, error });
+        // Si falla una recarga se conservan los datos que ya había (o los de la memoria).
+        return (prev) => ({ ruta: r, datos: prev.ruta === r ? prev.datos : leerCache<T>(r), error });
       }
     },
     [],
@@ -80,13 +82,21 @@ export function useConsulta<T>(ruta: string | null, sondeoMs: number | null = nu
 
   useIntervalo(recargar, ruta === null ? null : sondeoMs);
 
-  const setDatos = useCallback((datos: T) => setEstado({ ruta, datos, error: null }), [ruta]);
+  const setDatos = useCallback(
+    (datos: T) => {
+      if (ruta !== null) guardarCache(ruta, datos);
+      setEstado({ ruta, datos, error: null });
+    },
+    [ruta],
+  );
   const vigente = estado.ruta === ruta;
+  // Mientras llega la respuesta se muestra lo último que se supo de esa ruta (si ya se vio).
+  const guardado = !vigente && ruta !== null ? leerCache<T>(ruta) : undefined;
 
   return {
-    datos: vigente ? estado.datos : undefined,
+    datos: vigente ? estado.datos : guardado,
     error: vigente ? estado.error : null,
-    cargando: ruta !== null && !vigente,
+    cargando: ruta !== null && !vigente && guardado === undefined,
     recargar,
     setDatos,
   };

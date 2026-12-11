@@ -1,6 +1,8 @@
 // Cliente de la API. Guarda los tokens JWT en localStorage y renueva el de acceso
 // con el de refresco cuando vence (una sola renovación a la vez).
 
+import { borrarCache } from "./cache";
+
 const CLAVE = "tyv.sesion";
 
 interface Tokens {
@@ -36,7 +38,10 @@ export function leerTokens(): Tokens | null {
 
 export function guardarTokens(tokens: Tokens | null) {
   if (tokens) localStorage.setItem(CLAVE, JSON.stringify(tokens));
-  else localStorage.removeItem(CLAVE);
+  else {
+    localStorage.removeItem(CLAVE);
+    borrarCache();
+  }
 }
 
 let renovando: Promise<boolean> | null = null;
