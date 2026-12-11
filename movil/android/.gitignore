@@ -63,6 +63,8 @@ captures/
 
 # Google Services (e.g. APIs or Firebase)
 # google-services.json
+# Lo escribe scripts/firebase.mjs desde el secreto GOOGLE_SERVICES_JSON; no se sube.
+app/google-services.json
 
 # Freeline
 freeline.py

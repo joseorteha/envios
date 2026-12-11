@@ -98,6 +98,27 @@ Las dos van en el `.env` del servidor. El botón aparece en cada app solo cuando
 valor. En iPhone, además, el ID de cliente invertido (`com.googleusercontent.apps.…`) va como
 esquema de URL en `ios/App/App/Info.plist` (`CFBundleURLTypes`), porque Google regresa a la app por ahí.
 
+## Avisos push en Android (Firebase)
+
+Sin Firebase la app ya avisa en la barra del teléfono mientras el sistema la mantiene viva. Con
+Firebase los avisos llegan también con la app cerrada. Todo está programado; falta crear el
+proyecto de Firebase (gratis) y poner dos llaves:
+
+1. Entra a [console.firebase.google.com](https://console.firebase.google.com) y crea un proyecto
+   (Analytics no hace falta).
+2. **App:** agrega una app de Android con el paquete `mx.tomayva.app` y descarga
+   `google-services.json`. En GitHub, *Settings → Secrets and variables → Actions*, crea el secreto
+   `GOOGLE_SERVICES_JSON` y pega el contenido del archivo.
+3. **Servidor:** en Firebase, *Configuración del proyecto → Cuentas de servicio → Generar nueva clave
+   privada*. En el VPS, agrega a `/opt/envios/.env` la línea
+   `FCM_CREDENCIALES=` seguida del archivo en base64 (`base64 -w0 llave.json`) y reinicia el backend.
+4. Compila la app de nuevo (*Actions → App móvil → Run workflow*) e instala el APK nuevo.
+
+`scripts/firebase.mjs` escribe `google-services.json` solo durante la compilación y marca la app
+para que la web sepa que trae Firebase; sin el secreto la app se compila igual, sin push. Si el
+servidor aún no tiene `FCM_CREDENCIALES`, la app sigue con sus avisos de siempre. En iPhone no hay
+push: la firma gratuita de Apple no lo permite.
+
 ## Pruebas automáticas (QA)
 
 **Web en iPhone, Android y computadora: [Playwright](https://playwright.dev).** Las pruebas están
