@@ -12,14 +12,18 @@ import type { EstadoPedido, Resumen } from "@/lib/tipos";
 
 const pagos = (n: number) => (n === 1 ? "1 pago" : `${n} pagos`);
 
-/** Color de cada estado en la barra (mismo criterio que las fichas de estado). */
+/**
+ * Color de cada estado en la barra (mismo criterio que las fichas de estado), con pasos propios
+ * para el modo oscuro. Cancelado lleva rayas para no depender solo de rojo contra verde.
+ */
 const BARRA: Record<EstadoPedido, string> = {
-  pendiente: "bg-[#8a96a0]",
-  aceptado: "bg-[#164d82]",
+  pendiente: "bg-[#8a96a0] oscuro:bg-[#a3a9c9]",
+  aceptado: "bg-[#164d82] oscuro:bg-[#3f86e8]",
   en_recoleccion: "bg-[#c58a00]",
-  en_camino: "bg-[#5a3a78]",
-  entregado: "bg-[#21603d]",
-  cancelado: "bg-[#9b283b]",
+  en_camino: "bg-[#5a3a78] oscuro:bg-[#a47fe0]",
+  entregado: "bg-[#21603d] oscuro:bg-[#1f9e7e]",
+  cancelado:
+    "bg-[#9b283b] oscuro:bg-[#e86f83] bg-[repeating-linear-gradient(135deg,transparent_0_3px,color-mix(in_srgb,var(--color-superficie)_45%,transparent)_3px_5px)]",
 };
 
 function Cifra({
