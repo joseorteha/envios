@@ -79,16 +79,25 @@ export function AlVer({
 /** Imagotipo oficial de Toma y Va (public/marca). En fondos tinta va la versión en negativo. */
 export function Marca({ tamano = "normal", negativo = false }: { tamano?: "normal" | "grande"; negativo?: boolean }) {
   const alto = tamano === "grande" ? 40 : 28;
-  return (
+  const imagen = (version: "color" | "negativo", className: string) => (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`/marca/imagotipo-horizontal-${negativo ? "negativo" : "color"}.svg`}
+      key={version}
+      src={`/marca/imagotipo-horizontal-${version}.svg`}
       alt="Toma y Va"
       width={Math.round((alto * 289.551) / 60)}
       height={alto}
       style={{ height: alto, width: "auto" }}
-      className="block"
+      className={className}
     />
+  );
+  if (negativo) return imagen("negativo", "block");
+  // En modo oscuro se muestra la versión en negativo (globals.css).
+  return (
+    <>
+      {imagen("color", "marca-color block")}
+      {imagen("negativo", "marca-negativo hidden")}
+    </>
   );
 }
 
@@ -119,7 +128,8 @@ export function Vacio({
 }: {
   titulo: string;
   texto: string;
-  accion?: { href: string; texto: string };
+  /** `replace`: no deja la pantalla actual en el historial (p. ej. un pedido que ya no existe). */
+  accion?: { href: string; texto: string; replace?: boolean };
 }) {
   return (
     <Aparecer className="hoja flex flex-col items-center gap-3 px-6 py-12 text-center">
@@ -127,7 +137,7 @@ export function Vacio({
       <p className="mt-2 text-xl font-extrabold tracking-tight">{titulo}</p>
       <p className="max-w-sm text-gris">{texto}</p>
       {accion && (
-        <Link href={accion.href} className="btn btn-primario mt-3">
+        <Link href={accion.href} replace={accion.replace} className="btn btn-primario mt-3">
           {accion.texto}
         </Link>
       )}
@@ -138,7 +148,8 @@ export function Vacio({
 /* ---------- Controles ---------- */
 
 type BotonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variante?: "primario" | "secundario" | "peligro" | "quieto";
+  /** "marca": coral, para la acción principal sobre un fondo tinta. */
+  variante?: "primario" | "secundario" | "peligro" | "quieto" | "marca";
   tamano?: "grande" | "normal" | "compacto";
   cargando?: boolean;
 };
@@ -316,15 +327,17 @@ export function Pestanas<T extends string>({
   valor,
   onCambio,
   etiqueta,
+  className = "mb-5",
 }: {
   opciones: { valor: T; texto: string }[];
   valor: T;
   onCambio: (v: T) => void;
   etiqueta: string;
+  className?: string;
 }) {
   const grupo = useId();
   return (
-    <div role="group" aria-label={etiqueta} className="segmentado mb-5">
+    <div role="group" aria-label={etiqueta} className={`segmentado ${className}`}>
       {opciones.map((o) => {
         const activa = o.valor === valor;
         return (
@@ -353,7 +366,7 @@ export function Pestanas<T extends string>({
 
 /* ---------- Esqueletos de carga (solo opacidad, sin mover nada) ---------- */
 
-function Hueso({ className = "" }: { className?: string }) {
+export function Hueso({ className = "" }: { className?: string }) {
   return <span aria-hidden className={`block animate-pulse rounded-lg bg-crema ${className}`} />;
 }
 

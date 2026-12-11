@@ -17,7 +17,11 @@
   "plugins": {
     "SystemBars": {
       "insetsHandling": "css",
-      "style": "LIGHT"
+      "style": "DEFAULT"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_aviso",
+      "iconColor": "#36278B"
     },
     "SocialLogin": {
       "providers": {
