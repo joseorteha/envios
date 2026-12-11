@@ -2,6 +2,8 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from apps.notificaciones.models import avisar_repartidor_nuevo
+
 from .models import Bitacora, Usuario
 
 
@@ -20,6 +22,7 @@ class UsuarioSerializer(serializers.ModelSerializer):
             "date_joined",
             "foto_url",
             "foto_propia",
+            "en_linea",
         ]
         read_only_fields = ["id", "email", "rol", "estado_cuenta", "date_joined"]
 
@@ -28,6 +31,11 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     def get_foto_propia(self, obj) -> bool:
         return bool(obj.foto_clave)
+
+    def validate_en_linea(self, value):
+        if self.instance is not None and not self.instance.es_repartidor:
+            raise serializers.ValidationError("Solo los repartidores se conectan para recibir solicitudes.")
+        return value
 
 
 class UsuarioPublicoSerializer(serializers.ModelSerializer):
@@ -85,7 +93,10 @@ class RegistroSerializer(serializers.ModelSerializer):
             else Usuario.EstadoCuenta.ACTIVA
         )
         password = validated_data.pop("password")
-        return Usuario.objects.create_user(password=password, **validated_data)
+        usuario = Usuario.objects.create_user(password=password, **validated_data)
+        if usuario.es_repartidor:
+            avisar_repartidor_nuevo(usuario)
+        return usuario
 
 
 class TokenConRolSerializer(TokenObtainPairSerializer):
