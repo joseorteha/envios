@@ -59,6 +59,9 @@ class Usuario(AbstractUser):
     # en cada consulta); aquí solo queda su clave pública. La de Google es la URL que da Google.
     foto_clave = models.CharField(max_length=32, blank=True, editable=False)
     foto_google = models.URLField("foto de Google", max_length=500, blank=True)
+    # Solo cuenta para repartidores: fuera de línea no recibe ni puede aceptar solicitudes
+    # nuevas, pero sigue con las entregas que ya tenía.
+    en_linea = models.BooleanField("en línea", default=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["nombre_completo", "telefono"]
