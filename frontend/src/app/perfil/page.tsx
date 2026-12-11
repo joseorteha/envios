@@ -1,14 +1,32 @@
 "use client";
 
-import { BadgeCheck, CalendarDays, Camera, ChevronRight, KeyRound, LoaderCircle, LogOut, Mail } from "lucide-react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  Camera,
+  ChevronRight,
+  FileText,
+  KeyRound,
+  LifeBuoy,
+  LoaderCircle,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useId, useRef, useState } from "react";
 
-import { Aparecer, Avatar, Aviso, Boton, Campo, SALIDA } from "@/componentes/ui";
+import { Dialogo } from "@/componentes/dialogo";
+import { iconoLugar } from "@/componentes/icono-lugar";
+import { Aparecer, Avatar, Aviso, Boton, Campo, Pestanas, SALIDA } from "@/componentes/ui";
 import { api, ApiError } from "@/lib/api";
+import { useConsulta } from "@/lib/ganchos";
 import { vibrar } from "@/lib/nativo";
 import { useSesion } from "@/lib/sesion";
-import type { Usuario } from "@/lib/tipos";
+import { guardarTema, type Tema, useTema } from "@/lib/tema";
+import type { LugarGuardado, Usuario } from "@/lib/tipos";
 
 const ROLES = { cliente: "Cliente", repartidor: "Repartidor", administrador: "Administrador" };
 
@@ -74,7 +92,7 @@ function Cabecera({ usuario }: { usuario: Usuario }) {
       >
         <Avatar nombre={usuario.nombre_completo} foto={usuario.foto_url} className="size-20 text-4xl" />
         {subiendo && (
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-tinta/50 text-blanco">
+          <span className="absolute inset-0 flex items-center justify-center rounded-full tema-claro bg-tinta/50 text-blanco">
             <LoaderCircle className="size-7 animate-spin" aria-hidden />
           </span>
         )}
@@ -321,6 +339,113 @@ function Seguridad() {
   );
 }
 
+/** Los lugares que el cliente guardó al pedir (Casa, Trabajo…). Aquí se borran. */
+function MisLugares() {
+  const lugares = useConsulta<LugarGuardado[]>("lugares/");
+  const [borrar, setBorrar] = useState<LugarGuardado | null>(null);
+  const lista = lugares.datos ?? [];
+
+  return (
+    <section aria-label="Mis lugares" className="flex flex-col gap-2">
+      <h2 className="seccion-titulo">Mis lugares</h2>
+      {lugares.cargando ? (
+        <div className="lista hoja">
+          <div className="fila">
+            <span className="fila-texto text-gris">Cargando…</span>
+          </div>
+        </div>
+      ) : !lista.length ? (
+        <p className="px-1 text-sm text-gris">
+          Al pedir un envío, toca «Guardar este lugar» para elegirlo después con un toque.
+        </p>
+      ) : (
+        <ul className="lista hoja">
+          {lista.map((l) => {
+            const Icono = iconoLugar(l.nombre);
+            return (
+              <li key={l.id} className="fila">
+                <span className="icono-fila bg-iris">
+                  <Icono className="size-[18px]" strokeWidth={2.2} aria-hidden />
+                </span>
+                <span className="fila-texto min-w-0">
+                  <span className="block truncate">{l.nombre}</span>
+                  <span className="block truncate text-sm font-normal text-gris">
+                    {[l.direccion, l.zona].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBorrar(l)}
+                  className="btn btn-quieto btn-redondo shrink-0 text-gris"
+                  aria-label={`Borrar ${l.nombre}`}
+                >
+                  <Trash2 className="size-5" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Dialogo
+        abierto={!!borrar}
+        onCerrar={() => setBorrar(null)}
+        titulo={`¿Borrar «${borrar?.nombre ?? ""}»?`}
+        texto="Ya no aparecerá al pedir un envío. Tus pedidos no cambian."
+        confirmar="Borrar"
+        peligro
+        onConfirmar={async () => {
+          if (!borrar) return;
+          await api(`lugares/${borrar.id}/`, { metodo: "DELETE" });
+          lugares.setDatos(lista.filter((l) => l.id !== borrar.id));
+        }}
+      />
+    </section>
+  );
+}
+
+/** Ayuda, términos y privacidad: siempre a mano, como en las apps del teléfono. */
+const TEMAS: { valor: Tema; texto: string }[] = [
+  { valor: "auto", texto: "Automática" },
+  { valor: "claro", texto: "Clara" },
+  { valor: "oscuro", texto: "Oscura" },
+];
+
+/** Apariencia: clara, oscura o la del teléfono. Se guarda en este teléfono o navegador. */
+function Apariencia() {
+  const tema = useTema();
+  return (
+    <section aria-label="Apariencia" className="flex flex-col gap-2">
+      <h2 className="seccion-titulo">Apariencia</h2>
+      <Pestanas etiqueta="Apariencia de la app" opciones={TEMAS} valor={tema} onCambio={guardarTema} className="" />
+      <p className="px-1 text-sm text-gris">
+        {tema === "auto" ? "Cambia sola cuando el teléfono cambia entre claro y oscuro." : "Se guarda en este dispositivo."}
+      </p>
+    </section>
+  );
+}
+
+function Informacion() {
+  const filas = [
+    { href: "/ayuda", Icono: LifeBuoy, color: "bg-coral", texto: "Ayuda y contacto" },
+    { href: "/terminos", Icono: FileText, color: "bg-tinta", texto: "Términos de uso" },
+    { href: "/privacidad", Icono: ShieldCheck, color: "bg-exito", texto: "Privacidad" },
+  ];
+  return (
+    <section aria-label="Ayuda" className="flex flex-col gap-2">
+      <h2 className="seccion-titulo">Ayuda</h2>
+      <ul className="lista hoja">
+        {filas.map(({ href, Icono, color, texto }) => (
+          <li key={href}>
+            <Link href={href} className="fila fila-tocable w-full">
+              <Fila Icono={Icono} color={color} texto={texto} valor={<ChevronRight className="size-5 text-gris-2" aria-hidden />} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function Perfil() {
   const { usuario, salir } = useSesion();
   if (!usuario) return null;
@@ -329,7 +454,10 @@ export default function Perfil() {
       <Cabecera usuario={usuario} />
       <Cuenta usuario={usuario} />
       <DatosPersonales usuario={usuario} />
+      {usuario.rol === "cliente" && <MisLugares />}
       <Seguridad />
+      <Apariencia />
+      <Informacion />
       <div className="lista hoja">
         <button type="button" className="fila fila-tocable w-full text-alto" onClick={salir}>
           <Fila Icono={LogOut} color="bg-alto" texto="Cerrar sesión" />

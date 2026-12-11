@@ -43,6 +43,11 @@ jobs:
           cache: npm
           cache-dependency-path: movil/package-lock.json
       - run: npm ci
+      # Avisos push: solo si existe el secreto GOOGLE_SERVICES_JSON (ver movil/README.md).
+      - name: Activar Firebase si está configurado
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: node scripts/firebase.mjs
       - run: npx cap sync android
 
       - name: Preparar la llave de firma

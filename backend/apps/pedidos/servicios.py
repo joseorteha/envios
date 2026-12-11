@@ -12,7 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.catalogos.models import ConfiguracionServicio
-from apps.notificaciones.models import notificar, notificar_varios
+from apps.notificaciones.models import Notificacion, notificar, notificar_varios, retirar_solicitud
 from apps.usuarios.models import Bitacora, Usuario
 
 from .models import (
@@ -27,6 +27,7 @@ from .models import (
 )
 
 E = EstadoPedido
+T = Notificacion.Tipo
 
 # Avance normal que hace el repartidor (la entrega tiene su propia función).
 SIGUIENTE_ESTADO = {
@@ -68,10 +69,12 @@ def _bloquear(pedido_id):
 
 
 def _repartidores_activos():
+    """Repartidores que reciben solicitudes nuevas: cuenta activa y en línea."""
     return Usuario.objects.filter(
         rol=Usuario.Rol.REPARTIDOR,
         estado_cuenta=Usuario.EstadoCuenta.ACTIVA,
         is_active=True,
+        en_linea=True,
     )
 
 
@@ -105,6 +108,7 @@ def crear_pedido(cliente, **datos):
         _repartidores_activos(),
         f"Nueva solicitud disponible: {_ruta(pedido)}.",
         pedido,
+        T.NUEVA_SOLICITUD,
     )
     return pedido
 
@@ -112,6 +116,8 @@ def crear_pedido(cliente, **datos):
 @transaction.atomic
 def aceptar_pedido(pedido_id, repartidor):
     """RF-05 / regla 3: el primer repartidor que acepta se queda con el pedido."""
+    if not repartidor.en_linea:
+        raise ReglaNegocioError("Estás fuera de línea. Conéctate para aceptar solicitudes.")
     pedido = _bloquear(pedido_id)
     if pedido.estado != E.PENDIENTE:
         raise ReglaNegocioError("Este pedido ya no está disponible.")
@@ -121,10 +127,12 @@ def aceptar_pedido(pedido_id, repartidor):
     pedido.aceptado_en = timezone.now()
     pedido.save(update_fields=["repartidor", "estado", "aceptado_en"])
     _registrar(pedido, anterior, repartidor, "Aceptado por el repartidor")
+    retirar_solicitud(pedido)
     notificar(
         pedido.cliente,
         f"Tu pedido {pedido.folio} fue aceptado por {repartidor.nombre_completo}.",
         pedido,
+        T.ACEPTADO,
     )
     return pedido
 
@@ -153,11 +161,13 @@ def avanzar_estado(pedido_id, repartidor, nota=""):
     pedido.estado = siguiente
     pedido.save(update_fields=["estado"])
     _registrar(pedido, anterior, repartidor, nota)
-    notificar(
-        pedido.cliente,
-        f"Tu pedido {pedido.folio} cambió a: {pedido.get_estado_display()}.",
-        pedido,
-    )
+    if siguiente == E.EN_RECOLECCION:
+        mensaje = f"{repartidor.nombre_completo} va por tu paquete ({pedido.folio})."
+        tipo = T.RECOLECCION
+    else:
+        mensaje = f"Tu paquete ya va en camino a la entrega ({pedido.folio})."
+        tipo = T.EN_CAMINO
+    notificar(pedido.cliente, mensaje, pedido, tipo)
     return pedido
 
 
@@ -176,7 +186,7 @@ def entregar_pedido(pedido_id, repartidor, pago_recibido):
     _apagar_seguimiento(pedido)
     if pago_recibido:
         _marcar_pagado(pedido, repartidor)
-    notificar(pedido.cliente, f"Tu pedido {pedido.folio} fue entregado.", pedido)
+    notificar(pedido.cliente, f"Tu pedido {pedido.folio} fue entregado.", pedido, T.ENTREGADO)
     return pedido
 
 
@@ -223,13 +233,15 @@ def soltar_pedido(pedido_id, repartidor, motivo):
     PedidoOculto.objects.get_or_create(repartidor=repartidor, pedido=pedido)
     notificar(
         pedido.cliente,
-        f"El repartidor soltó tu pedido {pedido.folio}; vuelve a estar disponible.",
+        f"El repartidor soltó tu pedido {pedido.folio}; ya lo puede tomar otro repartidor.",
         pedido,
+        T.SOLTADO,
     )
     notificar_varios(
         _repartidores_activos().exclude(pk=repartidor.pk),
         f"Solicitud disponible de nuevo: {_ruta(pedido)}.",
         pedido,
+        T.NUEVA_SOLICITUD,
     )
     return pedido
 
@@ -263,6 +275,7 @@ def cancelar_pedido(pedido_id, usuario, motivo):
     )
     _registrar(pedido, anterior, usuario, f"Cancelado: {motivo}")
     _apagar_seguimiento(pedido)
+    retirar_solicitud(pedido)
     if usuario.es_administrador:
         Bitacora.objects.create(
             usuario=usuario,
@@ -272,9 +285,9 @@ def cancelar_pedido(pedido_id, usuario, motivo):
 
     aviso = f"El pedido {pedido.folio} fue cancelado. Motivo: {motivo}"
     if pedido.repartidor_id and pedido.repartidor_id != usuario.pk:
-        notificar(pedido.repartidor, aviso, pedido)
+        notificar(pedido.repartidor, aviso, pedido, T.CANCELADO)
     if pedido.cliente_id != usuario.pk:
-        notificar(pedido.cliente, aviso, pedido)
+        notificar(pedido.cliente, aviso, pedido, T.CANCELADO)
     return pedido
 
 

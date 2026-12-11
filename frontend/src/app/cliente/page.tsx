@@ -1,20 +1,79 @@
 "use client";
 
-import { Banknote, ChevronRight, Clock, MapPinned, Package, PackageOpen, Search } from "lucide-react";
+import { ArrowRight, Banknote, ChevronRight, Clock, MapPinned, Package, PackageOpen, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { PieLista, useListaPaginada } from "@/componentes/lista";
-import { GrillaPedidos, TarjetaPedido } from "@/componentes/pedido";
-import { EsqueletoTarjetas, Pestanas, Vacio } from "@/componentes/ui";
+import { GrillaPedidos, MiniProgreso, TarjetaPedido } from "@/componentes/pedido";
+import { Avatar, EsqueletoTarjetas, Pestanas, PuntoVivo, Vacio } from "@/componentes/ui";
+import { sembrarPedido } from "@/lib/cache";
+import { titular } from "@/lib/estados";
 import { formatoDinero } from "@/lib/formato";
 import { useConsulta } from "@/lib/ganchos";
 import { useSesion } from "@/lib/sesion";
-import type { Configuracion, Pedido } from "@/lib/tipos";
+import type { Configuracion, Pagina, Pedido } from "@/lib/tipos";
 
 function saludo() {
   const h = new Date().getHours();
   return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+}
+
+/** El pedido que va en curso, arriba de todo y a un toque (como el viaje activo en una app de transporte). */
+function PedidoEnCurso({ pedidos }: { pedidos: Pedido[] }) {
+  if (!pedidos.length) return null;
+  const p = pedidos[0];
+  const [antes, resalta = "", despues = ""] = titular(p.estado, "cliente").split("*");
+  const otros = pedidos.length - 1;
+  return (
+    <Link
+      href={`/pedido?id=${p.id}`}
+      onClick={() => sembrarPedido(p)}
+      aria-label={`Ver pedido ${p.folio}`}
+      className="flex flex-col gap-4 rounded-[var(--radius-tarjeta)] tema-claro bg-tinta p-5 text-blanco shadow-flota transition-[scale] duration-150 active:scale-[0.99]"
+    >
+      <span className="flex items-center justify-between gap-3 text-sm">
+        <span className="flex items-center gap-2 font-bold text-coral">
+          <PuntoVivo color="bg-coral" />
+          {p.estado === "pendiente" ? "Buscando repartidor" : "Tu pedido en curso"}
+        </span>
+        <span className="num text-blanco/60">{p.folio}</span>
+      </span>
+      <span className="rotulo text-[2rem] leading-[1.05]">
+        {antes}
+        <em className="text-coral not-italic">{resalta}</em>
+        {despues}
+      </span>
+      <MiniProgreso estado={p.estado} oscuro />
+      <span className="flex items-center gap-3">
+        {p.repartidor ? (
+          <>
+            <Avatar
+              nombre={p.repartidor.nombre_completo}
+              foto={p.repartidor.foto_url}
+              className="size-10 text-base ring-2 ring-blanco/25"
+            />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-xs text-blanco/60">Tu repartidor</span>
+              <span className="block truncate font-bold">{p.repartidor.nombre_completo}</span>
+            </span>
+          </>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-sm text-blanco/75">
+            {p.zona_origen || p.direccion_origen} → {p.zona_destino || p.direccion_destino}
+          </span>
+        )}
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-blanco px-4 py-2 text-sm font-bold text-tinta">
+          Ver <ArrowRight className="size-4" aria-hidden />
+        </span>
+      </span>
+      {otros > 0 && (
+        <span className="-mt-1 text-sm text-blanco/60">
+          y {otros} {otros === 1 ? "pedido más" : "pedidos más"} en curso
+        </span>
+      )}
+    </Link>
+  );
 }
 
 /** Atajos a los dos servicios, como los tipos de viaje en una app de transporte. */
@@ -81,6 +140,7 @@ export default function InicioCliente() {
   const [vista, setVista] = useState<"activos" | "finalizados">("activos");
   const lista = useListaPaginada<Pedido>(`pedidos/?${vista}=true`, vista === "activos" ? 20_000 : null);
   const config = useConsulta<Configuracion>("configuracion/");
+  const activos = useConsulta<Pagina<Pedido>>("pedidos/?activos=true", 15_000);
   const nombre = usuario?.nombre_completo.split(" ")[0] ?? "";
 
   return (
@@ -94,6 +154,7 @@ export default function InicioCliente() {
             </p>
             <h1 className="rotulo text-[2.6rem] sm:text-5xl">¿Qué movemos hoy?</h1>
           </div>
+          <PedidoEnCurso pedidos={activos.datos?.results ?? []} />
           {/* El buscador de las apps de viaje: un toque y empieza el pedido. */}
           <Link
             href="/cliente/nuevo"

@@ -3,16 +3,22 @@
 // Leaflet usa `window`: los mapas se cargan solo en el navegador.
 import dynamic from "next/dynamic";
 
+/** Lugar del mapa mientras baja su código: el mismo tono del mapa, sin pantalla blanca. */
 function Reservado({ alto }: { alto: number | string }) {
   return (
-    <div
-      className="flex min-h-60 items-center justify-center gap-3 rounded-[var(--radius-tarjeta)] bg-superficie text-gris"
-      style={{ height: alto }}
-    >
-      <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-iris" />
-      Cargando mapa…
+    <div role="status" className="mapa-reservado min-h-60 rounded-[inherit]" style={{ height: alto }}>
+      <span className="sr-only">Cargando mapa…</span>
     </div>
   );
+}
+
+/**
+ * Baja el código de los mapas antes de necesitarlo (al abrir la app): así el detalle del pedido
+ * y el formulario de envío no esperan a Leaflet al abrirse.
+ */
+export function precargarMapas() {
+  void import("./mapa-pedido");
+  void import("./selector-punto");
 }
 
 export const SelectorPunto = dynamic(() => import("./selector-punto"), {

@@ -55,7 +55,7 @@ export function useRecorrido(pedidoId: number, enCurso: boolean, terminado: bool
 export function EstadoSenal({ posicion }: { posicion: Posicion | null }) {
   const ahora = useAhora();
   const base =
-    "chip-mapa inline-flex max-w-full items-center gap-2 rounded-full bg-tinta px-3.5 py-2 text-sm font-bold text-blanco shadow-flota";
+    "chip-mapa inline-flex max-w-full items-center gap-2 rounded-full tema-claro bg-tinta px-3.5 py-2 text-sm font-bold text-blanco shadow-flota";
   if (!posicion) {
     return (
       <p className={base} role="status">

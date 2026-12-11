@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect } from "react";
 
 import { manejarAtras, vibrar } from "@/lib/nativo";
 import { INICIO_POR_ROL } from "@/lib/sesion";
@@ -9,6 +9,14 @@ import { INICIO_POR_ROL } from "@/lib/sesion";
 /** Pantallas principales: desde aquí "atrás" sale de la app. */
 const RAICES = new Set(["/", "/bienvenida", ...Object.values(INICIO_POR_ROL)]);
 const PADRES = { "/entrar": "/bienvenida", "/registro": "/bienvenida" };
+
+/**
+ * Cómo entra la próxima pantalla en la app de iPhone: "empuje" (se desliza) al avanzar con un
+ * toque; "quieta" al cambiar de pestaña o regresar. Se decide al tocar y se aplica al cambiar
+ * de ruta: aplicarlo al tocar volvía a animar la pantalla actual y el botón se movía bajo el
+ * dedo, así que el primer toque se perdía.
+ */
+let siguienteEntrada: "empuje" | "quieta" = "quieta";
 
 /** Lo que se puede tocar: botones y pestañas de la barra inferior. */
 const TOCABLE = ".btn, .pestana";
@@ -21,6 +29,16 @@ const TOCABLE = ".btn, .pestana";
  */
 export function Tacto() {
   const router = useRouter();
+  const pathname = usePathname();
+
+  // Antes de pintar la pantalla nueva: con empuje se quita la marca y la pantalla entra deslizándose.
+  useLayoutEffect(() => {
+    const raiz = document.documentElement;
+    if (siguienteEntrada === "empuje") delete raiz.dataset.sinEmpuje;
+    else raiz.dataset.sinEmpuje = "";
+    siguienteEntrada = "quieta";
+  }, [pathname]);
+
   useEffect(() => {
     const raiz = document.documentElement;
     // La página ya responde a toques (React ya tomó el control): las pruebas E2E esperan esto.
@@ -69,11 +87,10 @@ export function Tacto() {
     // Animación de "empujar" de iOS: solo al avanzar. Al regresar (gesto o botón) y al cambiar
     // de pestaña la pantalla aparece sin deslizarse, como en las apps nativas.
     const sinEmpuje = () => {
-      raiz.dataset.sinEmpuje = "";
+      siguienteEntrada = "quieta";
     };
     const alTocar = (e: PointerEvent) => {
-      if ((e.target as Element | null)?.closest?.(".pestana")) raiz.dataset.sinEmpuje = "";
-      else delete raiz.dataset.sinEmpuje;
+      siguienteEntrada = (e.target as Element | null)?.closest?.(".pestana") ? "quieta" : "empuje";
     };
     window.addEventListener("popstate", sinEmpuje);
     document.addEventListener("pointerdown", alTocar, { capture: true, passive: true });

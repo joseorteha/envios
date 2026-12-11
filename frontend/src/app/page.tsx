@@ -164,7 +164,7 @@ export default function Inicio() {
               <p className="text-sm text-gris">Sigue al repartidor en el mapa</p>
             </div>
           </div>
-          <div className="absolute top-4 left-4 hidden items-center gap-2 rounded-full bg-tinta px-3.5 py-2 text-sm font-bold text-blanco sm:flex">
+          <div className="absolute top-4 left-4 hidden items-center gap-2 rounded-full tema-claro bg-tinta px-3.5 py-2 text-sm font-bold text-blanco sm:flex">
             <Banknote className="size-4" aria-hidden />
             Pagas en efectivo al recibir
           </div>
@@ -236,7 +236,7 @@ export default function Inicio() {
 
       {/* Repartidores */}
       <section id="repartir" className="scroll-mt-20 px-5 py-16 lg:py-20">
-        <AlVer className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden rounded-[28px] bg-tinta p-8 text-blanco sm:p-12 lg:grid-cols-[1.3fr_1fr]">
+        <AlVer className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden rounded-[28px] tema-claro bg-tinta p-8 text-blanco sm:p-12 lg:grid-cols-[1.3fr_1fr]">
           <div className="flex flex-col gap-4">
             <h2 className="rotulo text-4xl sm:text-5xl">Reparte con Toma y Va</h2>
             <p className="max-w-xl text-lg text-blanco/80">

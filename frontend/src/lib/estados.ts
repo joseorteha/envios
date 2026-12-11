@@ -13,12 +13,12 @@ import type { EstadoPedido } from "./tipos";
 // docs/diseno/guia-ux-componentes.md §5.2: texto + ícono + color (nunca solo color).
 // Colores de la tabla de estados de la guía (pares con contraste AA verificado).
 export const ESTADOS: Record<EstadoPedido, { texto: string; Icono: LucideIcon; clase: string }> = {
-  pendiente: { texto: "Pendiente", Icono: Clock, clase: "bg-[#eef1f3] text-[#34434b]" },
-  aceptado: { texto: "Aceptado", Icono: Handshake, clase: "bg-[#e8f3ff] text-[#164d82]" },
-  en_recoleccion: { texto: "En recolección", Icono: PackageSearch, clase: "bg-[#fff0c4] text-[#744600]" },
-  en_camino: { texto: "En camino", Icono: ArrowRight, clase: "bg-[#f4ecff] text-[#5a3a78]" },
-  entregado: { texto: "Entregado", Icono: CircleCheck, clase: "bg-[#e4f5eb] text-[#21603d]" },
-  cancelado: { texto: "Cancelado", Icono: CircleX, clase: "bg-[#fdecef] text-[#9b283b]" },
+  pendiente: { texto: "Pendiente", Icono: Clock, clase: "bg-[#eef1f3] text-[#34434b] oscuro:bg-[#263039] oscuro:text-[#c4d0d8]" },
+  aceptado: { texto: "Aceptado", Icono: Handshake, clase: "bg-[#e8f3ff] text-[#164d82] oscuro:bg-[#16283d] oscuro:text-[#9cc8f5]" },
+  en_recoleccion: { texto: "En recolección", Icono: PackageSearch, clase: "bg-[#fff0c4] text-[#744600] oscuro:bg-[#3a2c10] oscuro:text-[#f2c36b]" },
+  en_camino: { texto: "En camino", Icono: ArrowRight, clase: "bg-[#f4ecff] text-[#5a3a78] oscuro:bg-[#2e2240] oscuro:text-[#cfb6ec]" },
+  entregado: { texto: "Entregado", Icono: CircleCheck, clase: "bg-[#e4f5eb] text-[#21603d] oscuro:bg-[#15301f] oscuro:text-[#8fdcae]" },
+  cancelado: { texto: "Cancelado", Icono: CircleX, clase: "bg-[#fdecef] text-[#9b283b] oscuro:bg-[#3d1c22] oscuro:text-[#f3a3b0]" },
 };
 
 /** Orden del recorrido normal (la cancelación queda fuera). */

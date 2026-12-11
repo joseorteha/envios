@@ -22,6 +22,8 @@ export interface Usuario {
   foto_url: string;
   /** La foto la subió el usuario (se puede quitar). Solo en los datos propios. */
   foto_propia?: boolean;
+  /** Repartidor: si recibe y puede aceptar solicitudes nuevas. Solo en los datos propios. */
+  en_linea?: boolean;
 }
 
 export interface UsuarioAdmin extends Usuario {
@@ -133,8 +135,52 @@ export interface Configuracion {
   actualizado_en: string;
 }
 
+/** Decide el ícono, el color y el título del aviso (ver componentes/tipos-aviso.tsx). */
+export type TipoNotificacion =
+  | "general"
+  | "nueva_solicitud"
+  | "aceptado"
+  | "recoleccion"
+  | "en_camino"
+  | "entregado"
+  | "cancelado"
+  | "soltado"
+  | "cuenta"
+  | "nuevo_repartidor"
+  | "consulta";
+
+/** Efectivo del repartidor día por día (GET pedidos/cobrado/?dias=7). */
+export interface CobradoRepartidor {
+  /** Del más antiguo a hoy, incluidos los días sin entregas. */
+  dias: { fecha: string; entregas: number; cobrado: string }[];
+  entregas: number;
+  cobrado: string;
+  /** Entregas con el pago sin confirmar, de cualquier fecha. */
+  por_cobrar: string;
+}
+
+/** Lugar frecuente del cliente (GET/POST lugares/). */
+export interface LugarGuardado {
+  id: number;
+  nombre: string;
+  lat: number;
+  lng: number;
+  direccion: string;
+  zona: string;
+  referencias: string;
+}
+
+/** Lo del día del repartidor (GET pedidos/resumen/). */
+export interface ResumenRepartidor {
+  entregas_hoy: number;
+  cobrado_hoy: string;
+  entregas_total: number;
+  por_confirmar: number;
+}
+
 export interface Notificacion {
   id: number;
+  tipo: TipoNotificacion;
   mensaje: string;
   pedido_id: number | null;
   leida: boolean;
