@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api, ApiError } from "@/lib/api";
+import { guardarCache, leerCache } from "@/lib/cache";
 import { useIntervalo } from "@/lib/ganchos";
 import type { Pagina } from "@/lib/tipos";
 
@@ -26,6 +27,7 @@ export function useListaPaginada<T>(ruta: string | null, sondeoMs: number | null
   function aplicar(r: string, p: Pagina<T> | ApiError) {
     if (p instanceof ApiError) setError(p);
     else {
+      guardarCache(r, p);
       setItems(p.results);
       setTotal(p.count);
       setSiguiente(p.next);
@@ -51,9 +53,12 @@ export function useListaPaginada<T>(ruta: string | null, sondeoMs: number | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ruta]);
 
-  // Mientras llega la respuesta de una ruta nueva no se muestran los datos de la anterior.
-  const cargando = rutaCargada !== ruta;
-  const items = cargando ? [] : todos;
+  // Mientras llega la respuesta de una ruta nueva no se muestran los datos de la anterior, pero
+  // sí lo último que se supo de esta ruta si ya se había visto (aparece al instante).
+  const nueva = rutaCargada !== ruta;
+  const guardada = nueva && ruta ? leerCache<Pagina<T>>(ruta) : undefined;
+  const cargando = nueva && !guardada;
+  const items = nueva ? (guardada?.results ?? []) : todos;
 
   // La recarga periódica solo si no se pidieron más páginas (no perder lo cargado).
   useIntervalo(() => {
@@ -74,7 +79,17 @@ export function useListaPaginada<T>(ruta: string | null, sondeoMs: number | null
     }
   }
 
-  return { items, setItems, total, siguiente, cargando, masCargando, error, mas, recargar: primera };
+  return {
+    items,
+    setItems,
+    total: nueva ? (guardada?.count ?? 0) : total,
+    siguiente: nueva ? (guardada?.next ?? null) : siguiente,
+    cargando,
+    masCargando,
+    error,
+    mas,
+    recargar: primera,
+  };
 }
 
 export function PieLista({
