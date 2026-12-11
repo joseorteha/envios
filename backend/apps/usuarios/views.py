@@ -19,7 +19,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from apps.notificaciones.models import notificar
+from apps.notificaciones.models import Notificacion, avisar_repartidor_nuevo, notificar
 
 from .google import CredencialInvalida, verificar_credencial_google
 from .models import Bitacora, FotoPerfil, Usuario
@@ -137,6 +137,8 @@ class GoogleView(APIView):
             if rol == Usuario.Rol.REPARTIDOR
             else Usuario.EstadoCuenta.ACTIVA,
         )
+        if usuario.es_repartidor:
+            avisar_repartidor_nuevo(usuario)
         return Response(sesion_para(usuario), status=status.HTTP_201_CREATED)
 
 
@@ -320,7 +322,7 @@ class UsuarioAdminViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
             "desactivar_cuenta": f"Tu cuenta fue desactivada. Motivo: {motivo}",
             "reactivar_cuenta": "Tu cuenta fue reactivada.",
         }
-        notificar(usuario, avisos[accion])
+        notificar(usuario, avisos[accion], tipo=Notificacion.Tipo.CUENTA)
         return Response(self.get_serializer(usuario).data)
 
     @extend_schema(request=None)
