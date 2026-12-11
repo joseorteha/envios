@@ -6,14 +6,21 @@ import { MapContainer, TileLayer, useMap, ZoomControl } from "react-leaflet";
 
 import type { Punto } from "@/lib/tipos";
 
-/** Mismos valores que los tokens de globals.css (Leaflet necesita colores literales). */
+/**
+ * Colores de las líneas y áreas del mapa: los tokens de globals.css, así cambian con el modo
+ * oscuro (Leaflet dibuja en SVG y el navegador resuelve las variables). "blanco" es el halo bajo
+ * la ruta: blanco en claro, la superficie oscura en oscuro.
+ */
 export const COLORES = {
-  tinta: "#211735",
-  iris: "#36278b",
-  coral: "#ff795d",
-  blanco: "#ffffff",
-  gris: "#8b8197",
+  tinta: "var(--color-tinta)",
+  iris: "var(--color-iris)",
+  coral: "var(--color-coral)",
+  blanco: "var(--color-superficie)",
+  gris: "var(--color-gris-2)",
 };
+
+/** Los pines son iguales en los dos temas: se leen bien sobre el mapa claro y el oscuro. */
+const PIN = { tinta: "#211735", coral: "#ff795d", blanco: "#ffffff" };
 
 /**
  * Pines como en las apps de viaje: A (recoger) es un cuadro tinta y B (entregar) un círculo coral.
@@ -22,16 +29,16 @@ export const COLORES = {
 export function iconoPin(letra: string) {
   const esA = letra === "A";
   const marca = esA
-    ? `<rect x="6" y="6" width="24" height="24" rx="5" fill="${COLORES.tinta}" stroke="${COLORES.blanco}" stroke-width="3"/>`
-    : `<circle cx="18" cy="18" r="13" fill="${COLORES.coral}" stroke="${COLORES.tinta}" stroke-width="3"/>`;
+    ? `<rect x="6" y="6" width="24" height="24" rx="5" fill="${PIN.tinta}" stroke="${PIN.blanco}" stroke-width="3"/>`
+    : `<circle cx="18" cy="18" r="13" fill="${PIN.coral}" stroke="${PIN.tinta}" stroke-width="3"/>`;
   return L.divIcon({
     className: "pin-mapa",
     iconSize: [36, 50],
     iconAnchor: [18, 48],
     html: `<svg width="36" height="50" viewBox="0 0 36 50" aria-hidden="true" style="filter:drop-shadow(0 3px 5px rgb(33 23 53 / .3))">
-      <path d="M18 30v17" stroke="${COLORES.tinta}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M18 30v17" stroke="${PIN.tinta}" stroke-width="3" stroke-linecap="round"/>
       ${marca}
-      <text x="18" y="23.5" text-anchor="middle" font-size="14" font-weight="800" fill="${esA ? COLORES.blanco : COLORES.tinta}" font-family="system-ui,sans-serif">${letra}</text>
+      <text x="18" y="23.5" text-anchor="middle" font-size="14" font-weight="800" fill="${esA ? PIN.blanco : PIN.tinta}" font-family="system-ui,sans-serif">${letra}</text>
     </svg>`,
   });
 }

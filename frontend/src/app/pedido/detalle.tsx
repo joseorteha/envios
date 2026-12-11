@@ -1,24 +1,30 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, Navigation, Phone } from "lucide-react";
+import { ClipboardList, Clock, Navigation, PackagePlus, Phone, RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { ActivarAvisos } from "@/componentes/activar-avisos";
 import { Dialogo } from "@/componentes/dialogo";
 import { MapaPedido } from "@/componentes/mapas";
 import { DeslizaParaConfirmar } from "@/componentes/desliza";
 import { LineaTiempo, MomentoEntrega, ProgresoRuta, Ruta, Titular } from "@/componentes/pedido";
 import { CompartirUbicacion, EstadoSenal, useRecorrido, useSeguimiento } from "@/componentes/seguimiento";
-import { Avatar, Aviso, Boton, Cargando, RESORTE } from "@/componentes/ui";
+import { Avatar, Aviso, Boton, RESORTE, Vacio } from "@/componentes/ui";
+import { VolverMapa } from "@/componentes/volver-mapa";
 import { api, ApiError } from "@/lib/api";
 import { CON_SEGUIMIENTO, FINALES, TIPOS, titular } from "@/lib/estados";
-import { formatoDinero, formatoFechaHora } from "@/lib/formato";
-import { useAltoVentana, useConsulta, useEsAncho } from "@/lib/ganchos";
+import { formatoDinero, formatoDistancia, formatoFechaHora, segundosDesde } from "@/lib/formato";
+import { useAhora, useAltoVentana, useConsulta, useEsAncho } from "@/lib/ganchos";
+import { EVENTO_PEDIDO, useEvento } from "@/lib/eventos";
 import { enlaceGoogleMaps, enlaceWaze } from "@/lib/geo";
+import { useLlegada } from "@/lib/ruta";
 import { INICIO_POR_ROL, useSesion } from "@/lib/sesion";
 import type { CambioEstado, Pedido, Posicion, Punto, Recorrido, UsuarioPublico } from "@/lib/tipos";
+
+import { EsqueletoPedido } from "./esqueleto";
 
 function Navegar({ punto }: { punto: Punto }) {
   return (
@@ -54,10 +60,6 @@ function Persona({ titulo, persona }: { titulo: string; persona: UsuarioPublico 
   );
 }
 
-function textoDistancia(m: number) {
-  return m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`;
-}
-
 /** Resumen del camino real con la clave de colores del mapa. */
 function ResumenCamino({ camino, terminado }: { camino: Recorrido; terminado: boolean }) {
   const minutos =
@@ -66,7 +68,7 @@ function ResumenCamino({ camino, terminado }: { camino: Recorrido; terminado: bo
     <div className="flex flex-col gap-2 text-sm">
       <p>
         <span className="font-bold">{terminado ? "Camino que siguió el repartidor" : "Lleva recorrido"}:</span>{" "}
-        <span className="num">{textoDistancia(camino.distancia_m)}</span>
+        <span className="num">{formatoDistancia(camino.distancia_m)}</span>
         {minutos > 0 && <span className="num"> en {minutos} min</span>}
       </p>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gris">
@@ -88,12 +90,74 @@ function ResumenCamino({ camino, terminado }: { camino: Recorrido; terminado: bo
   );
 }
 
+/** Sin una ubicación reciente no se estima la llegada (sería adivinar). */
+const LLEGADA_SENAL_S = 120;
+
+/**
+ * "Llega en ~8 min", como en las apps de viaje: el tiempo por calles desde donde va el
+ * repartidor hasta su siguiente parada.
+ */
+function Llegada({
+  posicion,
+  hacia,
+  texto,
+}: {
+  posicion: Posicion | null;
+  hacia: Punto;
+  texto: { llega: string; cerca: string };
+}) {
+  const ahora = useAhora(15_000);
+  const fresca = posicion && segundosDesde(posicion.actualizado_en, ahora) <= LLEGADA_SENAL_S ? posicion : null;
+  const llegada = useLlegada(fresca, hacia);
+  if (!llegada || llegada.minutos === null) return null;
+  const cerca = llegada.metros < 80;
+  const minutos = Math.max(1, Math.round(llegada.minutos));
+  return (
+    <p className="flex items-center gap-2 font-bold" role="status">
+      <Clock className="size-5 shrink-0 text-iris" aria-hidden />
+      {cerca ? (
+        texto.cerca
+      ) : (
+        <span>
+          {texto.llega} <span className="num">~{minutos} min</span>
+          <span className="font-normal text-gris">
+            {" "}
+            · <span className="num">{formatoDistancia(llegada.metros)}</span>
+          </span>
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** Bloque de la hoja: separado por una línea, nunca una tarjeta dentro de otra. */
 function Bloque({ children, titulo }: { children: React.ReactNode; titulo?: string }) {
   return (
     <section className="flex flex-col gap-4 border-t border-borde pt-5" aria-label={titulo}>
       {children}
     </section>
+  );
+}
+
+/**
+ * El pedido no se puede ver: no existe, ya lo tomó otro repartidor (un aviso viejo) o no es de
+ * esta cuenta. Nunca una pantalla sin salida: siempre hay cómo volver.
+ */
+function SinPedido({ rol, status }: { rol: string; status?: number }) {
+  const inicio = INICIO_POR_ROL[rol as keyof typeof INICIO_POR_ROL] ?? "/";
+  const tomado = rol === "repartidor" && (status === 403 || status === 404);
+  return (
+    <div className="flex min-h-[70dvh] flex-col justify-center">
+      <Vacio
+        titulo={tomado ? "Este pedido ya no está disponible" : "No encontramos ese pedido"}
+        texto={
+          tomado
+            ? "Otro repartidor lo tomó primero o el cliente lo canceló. Hay más solicitudes esperándote."
+            : "Puede que se haya cancelado o que el enlace ya no sea válido."
+        }
+        accion={{ href: inicio, texto: rol === "repartidor" ? "Ver solicitudes" : "Ir al inicio", replace: true }}
+      />
+    </div>
   );
 }
 
@@ -130,15 +194,19 @@ export function DetallePedido() {
     if (estado) recargarHistorial();
   }, [estado, recargarHistorial]);
 
+  // Llegó un aviso de este pedido (lo aceptaron, va en camino…): se actualiza sin esperar.
+  useEvento<number>(EVENTO_PEDIDO, (pid) => {
+    if (pid === id) pedido.recargar();
+  });
+
   const alPosicion = useCallback((pos: Posicion) => setMiPosicion(pos), []);
   const recargarPedido = pedido.recargar;
   const alTerminar = useCallback(() => {
     recargarPedido();
   }, [recargarPedido]);
 
-  if (!valido) return <Aviso tipo="error">No encontramos ese pedido.</Aviso>;
-  if (pedido.cargando) return <Cargando />;
-  if (!p) return <Aviso tipo="error">{pedido.error?.message ?? "No encontramos ese pedido."}</Aviso>;
+  if (valido && pedido.cargando) return <EsqueletoPedido />;
+  if (!valido || !p) return <SinPedido rol={rol} status={pedido.error?.status} />;
 
   async function ejecutar(nombre: string, ruta: string, datos?: unknown) {
     setAccion(nombre);
@@ -169,6 +237,19 @@ export function DetallePedido() {
   const recorrido = Math.round(altoVentana * 0.32);
   const bajada = !esAncho && expandido ? recorrido : 0;
   const tapado = esAncho ? 0 : expandido ? 28 : recorrido + 28;
+  // Mientras el pedido sigue, con quién se coordina va arriba, a un toque de llamar.
+  const contacto = final ? null : rol === "cliente" ? p.repartidor : esRepartidor ? p.cliente : null;
+  // Al terminar, la hoja no se queda sin salida: lo siguiente que suele hacerse.
+  const pagoPorConfirmar = esRepartidor && p.estado === "entregado" && p.pago?.estado === "pendiente";
+  const siguiente =
+    !final || pagoPorConfirmar
+      ? null
+      : esRepartidor
+        ? { href: "/repartidor", texto: "Buscar más solicitudes", Icono: ClipboardList }
+        : rol === "cliente"
+          ? // Lo más común es volver a mandar lo mismo: se copian los datos y solo se confirma.
+            { href: `/cliente/nuevo?repetir=${p.id}`, texto: "Repetir este envío", Icono: RotateCcw }
+          : null;
 
   const acciones = (
     <>
@@ -204,9 +285,20 @@ export function DetallePedido() {
           Cancelar pedido
         </Boton>
       )}
+      {siguiente && (
+        <Link href={siguiente.href} className="btn btn-primario btn-grande">
+          <siguiente.Icono className="size-5" aria-hidden /> {siguiente.texto}
+        </Link>
+      )}
+      {siguiente && rol === "cliente" && (
+        <Link href="/cliente/nuevo" className="btn btn-secundario btn-grande">
+          <PackagePlus className="size-5" aria-hidden /> Pedir un envío diferente
+        </Link>
+      )}
     </>
   );
   const hayAcciones =
+    !!siguiente ||
     puedeCancelar ||
     (esRepartidor &&
       (["aceptado", "en_recoleccion", "en_camino"].includes(p.estado) ||
@@ -230,10 +322,7 @@ export function DetallePedido() {
           className="h-full lg:rounded-[var(--radius-tarjeta)]"
         />
         <div className="mapa-controles pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3">
-          <Link href={volver} aria-label="Volver" className="btn btn-redondo vidrio boton-barra pointer-events-auto text-tinta">
-            <ArrowLeft className="size-5 ios-app:hidden" aria-hidden />
-            <ChevronLeft className="hidden size-7 ios-app:block" strokeWidth={2.25} aria-hidden />
-          </Link>
+          <VolverMapa destino={volver} />
           {conSeguimiento && !esRepartidor && (
             <div className="pointer-events-auto min-w-0">
               <EstadoSenal posicion={posicionRemota} />
@@ -280,8 +369,32 @@ export function DetallePedido() {
           {rol === "cliente" && p.estado === "pendiente" && (
             <p className="text-gris">Te avisamos en la campana cuando un repartidor lo acepte.</p>
           )}
+          {rol === "cliente" && p.estado === "pendiente" && (
+            <ActivarAvisos texto="Y también en la barra del teléfono." />
+          )}
+          {conSeguimiento && (
+            <Llegada
+              posicion={posicion}
+              hacia={p.estado === "en_recoleccion" ? p.origen : p.destino}
+              texto={
+                esRepartidor
+                  ? p.estado === "en_recoleccion"
+                    ? { llega: "Llegas a recoger en", cerca: "Ya casi llegas a recoger" }
+                    : { llega: "Llegas a entregar en", cerca: "Ya casi llegas a entregar" }
+                  : p.estado === "en_recoleccion"
+                    ? { llega: "Llega por el paquete en", cerca: "Está por llegar por el paquete" }
+                    : { llega: "Llega en", cerca: "Está por llegar" }
+              }
+            />
+          )}
           <ProgresoRuta estado={p.estado} origen={p.origen} destino={p.destino} posicion={conSeguimiento ? posicion : null} />
         </header>
+
+        {contacto && (
+          <div className="rounded-2xl bg-crema py-3 pr-3 pl-4">
+            <Persona titulo={rol === "cliente" ? "Tu repartidor" : "Cliente"} persona={contacto} />
+          </div>
+        )}
 
         {p.estado === "cancelado" && p.motivo_cancelacion && (
           <Aviso tipo="error">Motivo: {p.motivo_cancelacion}</Aviso>
@@ -306,7 +419,7 @@ export function DetallePedido() {
           </p>
         </Bloque>
 
-        {((rol !== "cliente" && p.cliente) || (rol !== "repartidor" && p.repartidor)) && (
+        {!contacto && ((rol !== "cliente" && p.cliente) || (rol !== "repartidor" && p.repartidor)) && (
           <Bloque titulo="Personas">
             {rol !== "cliente" && <Persona titulo="Cliente" persona={p.cliente} />}
             {rol !== "repartidor" && p.repartidor && <Persona titulo="Repartidor" persona={p.repartidor} />}
@@ -343,7 +456,7 @@ export function DetallePedido() {
 
         {/* Pie con las acciones: se queda abajo mientras la hoja está en pantalla. */}
         <div
-          className={`sticky bottom-0 -mx-5 mt-1 flex flex-col gap-3 border-t border-borde bg-superficie/95 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:-mx-8 lg:rounded-b-[var(--radius-tarjeta)] lg:px-8 lg:pb-8 ${
+          className={`sticky bottom-0 z-20 -mx-5 mt-1 flex flex-col gap-3 border-t border-borde bg-superficie/95 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:-mx-8 lg:rounded-b-[var(--radius-tarjeta)] lg:px-8 lg:pb-8 ${
             hayAcciones || error ? "" : "hidden"
           }`}
         >
