@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Color del ícono de los avisos en la barra (iris de la marca). -->
+    <color name="aviso">#36278B</color>
+</resources>
