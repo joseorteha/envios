@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   Bell,
   ChevronLeft,
   ClipboardList,
@@ -18,15 +19,30 @@ import {
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
+import { avisarCambioPedido, EVENTO_AVISOS, useEvento } from "@/lib/eventos";
 import { useDesplazado, useIntervalo } from "@/lib/ganchos";
+import {
+  avisoSistema,
+  type DestinoAviso,
+  hayAvisosSistema,
+  leerNativo,
+  limpiarAvisosSistema,
+  pushRegistrado,
+  registrarPush,
+  useAbrirDesdeAviso,
+  useAbrirDesdePush,
+  vibrar,
+} from "@/lib/nativo";
 import { INICIO_POR_ROL, useSesion } from "@/lib/sesion";
-import type { Notificacion, Pagina, Rol } from "@/lib/tipos";
+import type { Notificacion, Pagina, Rol, TipoNotificacion } from "@/lib/tipos";
 
 import { useAvisar } from "./avisos";
 import { Ilustracion } from "./ilustraciones";
+import { precargarMapas } from "./mapas";
+import { enlaceAviso, tipoAviso } from "./tipos-aviso";
 import { Aparecer, Avatar, Aviso, Boton, Cargando, Marca, PuntoVivo, RESORTE } from "./ui";
 
 const NAV: Record<Rol, { href: string; texto: string; corto: string; Icono: LucideIcon }[]> = {
@@ -53,8 +69,9 @@ const ENFOCADAS = ["/pedido", "/cliente/nuevo"];
 const esEnfocada = (ruta: string) => ENFOCADAS.some((r) => ruta === r || ruta.startsWith(`${r}/`));
 
 /**
- * Título grande de la pantalla (el h1 de `.vista`). Cuando se va bajo la barra superior,
- * la barra lo muestra pequeño y centrado, como en iOS. Solo se ve en la app de iPhone (globals.css).
+ * Título grande de la pantalla (el h1 de `.vista`). Cuando se va bajo la barra superior, la barra
+ * lo muestra: pequeño y centrado en la app de iPhone; a la izquierda, junto a la flecha, en la de
+ * Android (barra de Material 3). En la web no se ve (globals.css).
  *
  * Next deja en la página, ocultas, las pantallas ya visitadas (cacheComponents): por eso el h1 se
  * busca en el `.vista` hermano de esta barra y no en todo el documento.
@@ -101,18 +118,76 @@ function Campana() {
       .then((r) => setTotal(r.total))
       .catch(() => undefined);
 
-  const revisarNuevas = () =>
-    api<Pagina<Notificacion>>("notificaciones/")
+  const leer = (id: number) =>
+    api(`notificaciones/${id}/leer/`, { metodo: "POST" })
+      .then(consultar)
+      .catch(() => undefined);
+
+  const revisarNuevas = () => {
+    // Con la app en segundo plano, por la conexión nativa (Android frena la del navegador interno).
+    const fondo = document.visibilityState === "hidden" && hayAvisosSistema();
+    return (fondo ? leerNativo : api)<Pagina<Notificacion>>("notificaciones/")
       .then((p) => {
         const nuevas = p.results.filter((n) => ultimaVista.current !== null && n.id > ultimaVista.current && !n.leida);
         if (p.results.length) ultimaVista.current = Math.max(ultimaVista.current ?? 0, ...p.results.map((n) => n.id));
         else if (ultimaVista.current === null) ultimaVista.current = 0;
+        if (!nuevas.length) return;
+        // App en segundo plano (navegando con Waze, en otra app…): el aviso va a la barra del teléfono.
+        // Si el teléfono recibe push, ya llegó por ahí: no se repite.
+        if (fondo) {
+          if (pushRegistrado()) return;
+          for (const n of nuevas.slice(0, 3)) {
+            avisoSistema({ titulo: tipoAviso(n).titulo, texto: n.mensaje, destino: { href: enlaceAviso(n), id: n.id } });
+          }
+          return;
+        }
+        vibrar("ligero");
+        const abierto = pathname === "/pedido" ? Number(new URLSearchParams(window.location.search).get("id")) : null;
         // Las más viejas primero, para que la última quede arriba.
         for (const n of nuevas.reverse().slice(-3)) {
-          avisar({ titulo: n.mensaje, href: n.pedido_id ? `/pedido?id=${n.pedido_id}` : "/notificaciones" });
+          // Si su pedido está abierto, se actualiza en ese momento y no hace falta el aviso.
+          if (n.pedido_id) avisarCambioPedido(n.pedido_id);
+          if (n.pedido_id && n.pedido_id === abierto) {
+            leer(n.id);
+            continue;
+          }
+          avisar({
+            titulo: tipoAviso(n).titulo,
+            texto: n.mensaje,
+            tipo: n.tipo,
+            href: enlaceAviso(n),
+            alTocar: () => leer(n.id),
+          });
         }
       })
       .catch(() => undefined);
+  };
+
+  // La lista de avisos marcó como leídos: la campana se pone al día sin esperar.
+  useEvento(EVENTO_AVISOS, consultar);
+
+  // En segundo plano la app sigue revisando cada 30 s mientras el teléfono la deja (siempre durante
+  // una entrega, que mantiene la ubicación encendida). Al volver, los avisos de la barra se quitan.
+  const revisar = useRef(revisarNuevas);
+  useEffect(() => {
+    revisar.current = revisarNuevas;
+  });
+  useEffect(() => {
+    if (!hayAvisosSistema()) return;
+    let id = 0;
+    const cambio = () => {
+      window.clearInterval(id);
+      // Con push, los avisos llegan solos aunque la app esté cerrada: no hace falta revisar.
+      if (document.visibilityState === "hidden") {
+        if (!pushRegistrado()) id = window.setInterval(() => revisar.current(), 30_000);
+      } else limpiarAvisosSistema();
+    };
+    document.addEventListener("visibilitychange", cambio);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", cambio);
+    };
+  }, []);
 
   useEffect(() => {
     consultar();
@@ -164,7 +239,7 @@ function Encabezado({ rol }: { rol: Rol }) {
   const router = useRouter();
   const barra = useRef<HTMLElement>(null);
   const titulo = useTituloEnBarra(barra);
-  // En la app de iPhone, las pantallas que no son pestañas llevan botón de regreso (y el gesto de deslizar).
+  // En la app, las pantallas que no son pestañas llevan botón de regreso (y en iPhone, el gesto de deslizar).
   const raiz = NAV[rol].some((n) => n.href === pathname) && !esEnfocada(pathname);
   const regresar = () => (window.history.length > 1 ? router.back() : router.replace(INICIO_POR_ROL[rol]));
 
@@ -174,12 +249,14 @@ function Encabezado({ rol }: { rol: Rol }) {
       className="barra-superior"
       data-desplazado={desplazado || undefined}
       data-titulo-visible={titulo.visible || undefined}
-      data-sin-barra={pathname === "/pedido" || undefined}
+      data-sin-barra={esEnfocada(pathname) || undefined}
+      data-raiz={raiz || undefined}
     >
       <div className="barra-fila mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
         {!raiz && (
           <button type="button" onClick={regresar} className="barra-atras btn boton-barra" aria-label="Regresar">
-            <ChevronLeft className="size-7" strokeWidth={2.25} aria-hidden />
+            <ChevronLeft className="size-7 android-app:hidden" strokeWidth={2.25} aria-hidden />
+            <ArrowLeft className="hidden size-6 android-app:block" aria-hidden />
           </button>
         )}
         <Link href={INICIO_POR_ROL[rol]} className="barra-marca mr-auto rounded-xl py-1" aria-label="Inicio">
@@ -225,6 +302,7 @@ function Encabezado({ rol }: { rol: Rol }) {
           >
             <Avatar nombre={usuario?.nombre_completo ?? ""} foto={usuario?.foto_url} />
           </Link>
+          {/* Dentro de la app, cerrar sesión vive en Perfil, como en las apps del teléfono. */}
           <button
             type="button"
             onClick={salir}
@@ -324,6 +402,35 @@ export function Area({ rol, children }: { rol?: Rol; children: React.ReactNode }
 
   const sinSesion = !cargando && !usuario;
   const otroRol = !!usuario && !!rol && usuario.rol !== rol;
+
+  // Tocar un aviso de la barra del teléfono abre su pantalla y lo marca como leído.
+  const abrirAviso = useCallback(
+    ({ href, id }: DestinoAviso) => {
+      router.push(href);
+      api(`notificaciones/${id}/leer/`, { metodo: "POST" }).catch(() => undefined);
+    },
+    [router],
+  );
+  useAbrirDesdeAviso(abrirAviso);
+
+  // Avisos push (Android con Firebase): el teléfono se registra para esta cuenta y tocar un aviso
+  // abre su pantalla.
+  const abrirPush = useCallback(
+    ({ tipo, pedido_id }: { tipo: string; pedido_id: number | null }) =>
+      router.push(enlaceAviso({ tipo: tipo as TipoNotificacion, pedido_id })),
+    [router],
+  );
+  useAbrirDesdePush(abrirPush);
+  const cuenta = usuario?.id;
+  useEffect(() => {
+    if (cuenta) registrarPush();
+  }, [cuenta]);
+
+  // Con la app ya abierta, se baja el código de los mapas en un momento libre.
+  useEffect(() => {
+    const t = window.setTimeout(precargarMapas, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (sinSesion) {
