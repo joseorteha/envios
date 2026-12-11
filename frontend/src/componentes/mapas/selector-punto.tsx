@@ -2,7 +2,7 @@
 
 import type L from "leaflet";
 import { LocateFixed } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Marker, useMap, useMapEvents } from "react-leaflet";
 
 import { centroZona, redondear6 } from "@/lib/geo";
@@ -19,6 +19,8 @@ export interface SelectorPuntoProps {
   otro?: { punto: Punto; letra: "A" | "B" } | null;
   alto?: string;
   className?: string;
+  /** Lleva el mapa a un punto elegido fuera de él (un lugar guardado); `vez` cambia en cada elección. */
+  irA?: { punto: Punto; vez: number } | null;
 }
 
 function Interaccion({ onCambio }: { onCambio: (p: Punto) => void }) {
@@ -27,6 +29,17 @@ function Interaccion({ onCambio }: { onCambio: (p: Punto) => void }) {
       onCambio({ lat: redondear6(e.latlng.lat), lng: redondear6(e.latlng.lng) });
     },
   });
+  return null;
+}
+
+function IrA({ destino }: { destino?: { punto: Punto; vez: number } | null }) {
+  const mapa = useMap();
+  const vez = destino?.vez;
+  useEffect(() => {
+    if (destino) mapa.flyTo([destino.punto.lat, destino.punto.lng], 17, { duration: 0.6 });
+    // Solo cuando se elige otra vez, no cuando cambia el objeto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vez, mapa]);
   return null;
 }
 
@@ -91,6 +104,7 @@ export default function SelectorPunto({
   otro,
   alto = "min(52vh, 440px)",
   className,
+  irA,
 }: SelectorPuntoProps) {
   const centro = centroZona(zona);
   const marcador = useRef<L.Marker>(null);
@@ -140,6 +154,7 @@ export default function SelectorPunto({
       )}
       <Interaccion onCambio={onCambio} />
       <BotonUbicacion onCambio={onCambio} />
+      <IrA destino={irA} />
     </Mapa>
   );
 }
